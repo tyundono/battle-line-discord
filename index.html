@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>BATTLE LINE - Discord Activity Online</title>
+<title>BATTLE LINE - Discord Activity Online & CPU</title>
 <style>
   :root {
     --bg-dark: #0e1117;
@@ -324,7 +324,7 @@
     <div class="lobby-title">BATTLE LINE</div>
     <div class="discord-badge" id="discord-status">Discord SDK 接続待機中...</div>
     <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:10px;">
-      同じ通話チャンネルのメンバーが2人着席すると自動開始します
+      2人着席でオンライン対戦、または1人でCPU対戦を選べます
     </p>
 
     <div style="margin-bottom:12px;">
@@ -346,7 +346,8 @@
       </div>
     </div>
 
-    <div style="display:flex; justify-content:center; gap:8px; margin-top:12px;">
+    <div style="display:flex; justify-content:center; gap:8px; margin-top:14px; flex-wrap:wrap;">
+      <button class="btn btn-gold" onclick="startCpuMatch()">1人でCPUと対戦する</button>
       <button class="btn" onclick="resetRoom()">ルーム初期化</button>
     </div>
   </div>
@@ -408,7 +409,7 @@
 <!-- Firebase & Discord SDK -->
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-  import { getDatabase, ref, set, get, update, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+  import { getDatabase, ref, set, get, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
   import { DiscordSDK } from "https://esm.sh/@discord/embedded-app-sdk@1.5.0";
 
   const DISCORD_CLIENT_ID = "1577217844297470063";
@@ -435,6 +436,7 @@
   let gameState = null;
   let selectedCardIdx = null;
   let pendingStep = null;
+  let isCpuMode = false;
 
   async function initDiscord() {
     const statusEl = document.getElementById("discord-status");
@@ -469,7 +471,6 @@
       }
       statusEl.textContent = `Discord接続済: ${currentUser.username}`;
     } catch (err) {
-      console.warn("Discord外ブラウザ環境またはSDK未設定のためフォールバック動作:", err);
       statusEl.textContent = `ブラウザテストモード (Room: ${roomId})`;
     }
 
@@ -595,9 +596,112 @@
     return { rank: 1, sum, label: "ホスト" };
   }
 
+  // 状態保存ヘルパー（CPUモード時はローカル完結、対人時はFirebase同期）
+  async function commitState(st) {
+    if (isCpuMode) {
+      gameState = normalizeState(st);
+      renderAll();
+      if (gameState.status === "playing" && gameState.turn === 1) {
+        setTimeout(runCpuTurn, 650);
+      }
+    } else {
+      await set(ref(db, `rooms/${roomId}`), st);
+    }
+  }
+
+  // CPU対戦開始（1人用）
+  window.startCpuMatch = () => {
+    isCpuMode = true;
+    mySeat = 0;
+    selectedCardIdx = null;
+    pendingStep = null;
+    const useTactics = document.getElementById("opt-tactics").checked;
+    const fresh = createInitialState(useTactics);
+    fresh.seats = [
+      { id: currentUser.id, name: currentUser.username },
+      { id: "cpu_bot", name: "CPU (タクティカルAI)" }
+    ];
+    fresh.status = "playing";
+    fresh.hands[0] = fresh.troopDeck.splice(0, 7);
+    fresh.hands[1] = fresh.troopDeck.splice(0, 7);
+    fresh.lastLog = "CPU対戦開始！あなたのターンです";
+    gameState = normalizeState(fresh);
+    renderAll();
+  };
+
+  // CPUの思考・自動行動
+  function runCpuTurn() {
+    if (!isCpuMode || !gameState || gameState.status !== "playing" || gameState.turn !== 1) return;
+    const st = structuredClone(gameState);
+    const cpuHand = st.hands[1];
+
+    // 配置可能なカード（部隊カード or 士気戦術）と空きフラッグを評価
+    let bestMove = null;
+    let bestScore = -999;
+
+    cpuHand.forEach((card, cIdx) => {
+      if (card.type === "tactic" && card.cat !== "morale") return;
+      if (card.type === "tactic" && st.tacticsPlayed[1] > st.tacticsPlayed[0]) return;
+      if (card.id === "alexander" || card.id === "darius") {
+        const hasLeader = st.flags.some(f => f.slots[1].some(c => c.id === "alexander" || c.id === "darius"));
+        if (hasLeader) return;
+      }
+
+      st.flags.forEach((flag, fIdx) => {
+        if (flag.owner !== null) return;
+        const maxSlots = flag.env.includes("mud") ? 4 : 3;
+        if (flag.slots[1].length >= maxSlots) return;
+
+        const testSlots = [...flag.slots[1], card];
+        const evalRes = evaluateFormation(testSlots, flag.env.includes("fog"));
+        // すでにカードがあるフラッグを優先して役を作る
+        let score = evalRes.rank * 25 + evalRes.sum + (flag.slots[1].length * 8);
+        if (flag.slots[0].length > 0) score += 5; // 相手が置いている場所に対抗
+
+        if (score > bestScore) {
+          bestScore = score;
+          bestMove = { cIdx, fIdx };
+        }
+      });
+    });
+
+    if (bestMove) {
+      const [played] = cpuHand.splice(bestMove.cIdx, 1);
+      const targetFlag = st.flags[bestMove.fIdx];
+      targetFlag.slots[1].push(played);
+      if (played.type === "tactic") st.tacticsPlayed[1]++;
+      const maxSlots = targetFlag.env.includes("mud") ? 4 : 3;
+      if (targetFlag.slots[1].length === maxSlots && targetFlag.firstCompletedBy === null) {
+        targetFlag.firstCompletedBy = 1;
+      }
+      resolveFlagsAndAdvance(st, `CPUがフラッグ${bestMove.fIdx + 1}にカードを配置`);
+    } else if (cpuHand.length > 0) {
+      // 出せるカードがない場合は環境/謀略戦術を破棄的に使用してターン進行
+      const [discarded] = cpuHand.splice(0, 1);
+      if (discarded.type === "tactic") st.tacticsPlayed[1]++;
+      resolveFlagsAndAdvance(st, `CPUが【${discarded.name}】を消費`);
+    }
+
+    // ドローフェイズなら山札から自動ドロー
+    if (st.status === "playing" && st.phase === "draw") {
+      if (st.troopDeck.length > 0) {
+        st.hands[1].push(st.troopDeck.shift());
+      } else if (st.tacticDeck.length > 0) {
+        st.hands[1].push(st.tacticDeck.shift());
+      }
+      st.phase = "play";
+      st.turn = 0;
+      st.lastLog = `${st.lastLog} → あなたのターンです`;
+    }
+
+    gameState = normalizeState(st);
+    renderAll();
+  }
+
   function subscribeRoom() {
     const roomRef = ref(db, `rooms/${roomId}`);
     onValue(roomRef, async (snapshot) => {
+      if (isCpuMode) return;
       if (!snapshot.exists()) {
         const init = createInitialState(true);
         await set(roomRef, init);
@@ -630,6 +734,7 @@
   }
 
   window.sitDown = async (seatIdx) => {
+    isCpuMode = false;
     const roomRef = ref(db, `rooms/${roomId}`);
     const snap = await get(roomRef);
     const st = normalizeState(snap.val());
@@ -658,6 +763,7 @@
   };
 
   window.resetRoom = async () => {
+    isCpuMode = false;
     const useTactics = document.getElementById("opt-tactics").checked;
     await set(ref(db, `rooms/${roomId}`), createInitialState(useTactics));
   };
@@ -709,7 +815,7 @@
 
       selectedCardIdx = null;
       resolveFlagsAndAdvance(st, `${currentUser.username} がフラッグ${flagIdx + 1}にカードを配置`);
-      await set(ref(db, `rooms/${roomId}`), st);
+      await commitState(st);
       return;
     }
 
@@ -721,7 +827,7 @@
       st.tacticsPlayed[mySeat]++;
       selectedCardIdx = null;
       resolveFlagsAndAdvance(st, `${currentUser.username} がフラッグ${flagIdx + 1}に【${card.name}】を発動！`);
-      await set(ref(db, `rooms/${roomId}`), st);
+      await commitState(st);
       return;
     }
 
@@ -764,7 +870,7 @@
 
         if (tacticCard.id === "deserter") {
           resolveFlagsAndAdvance(st, `${currentUser.username} の【脱走】で相手カードを破棄！`);
-          await set(ref(db, `rooms/${roomId}`), st);
+          await commitState(st);
         } else {
           pendingStep = { type: tacticCard.id, card: removed };
           st.lastLog = `${removed.type === "troop" ? COLOR_LABELS[removed.color] + removed.value : removed.name} の移動先フラッグをクリックしてください`;
@@ -798,7 +904,7 @@
     pendingStep = null;
 
     resolveFlagsAndAdvance(st, `${currentUser.username} が【${actionName}】でフラッグ${destFlagIdx + 1}へ移動！`);
-    await set(ref(db, `rooms/${roomId}`), st);
+    await commitState(st);
   }
 
   window.triggerScout = async () => {
@@ -813,7 +919,7 @@
     st.phase = "scout_draw";
     st.scoutDrawLeft = 3;
     st.lastLog = `${currentUser.username} が【偵察】を発動！山札から3枚引いてください`;
-    await set(ref(db, `rooms/${roomId}`), st);
+    await commitState(st);
   };
 
   window.drawCard = async (deckType) => {
@@ -832,7 +938,7 @@
         st.scoutReturnLeft = 2;
         st.lastLog = "手札から山札の上に戻すカードを2枚選んでください";
       }
-      await set(ref(db, `rooms/${roomId}`), st);
+      await commitState(st);
       return;
     }
 
@@ -840,7 +946,7 @@
       st.phase = "play";
       st.turn = 1 - mySeat;
       st.lastLog = `${st.seats[st.turn]?.name || "相手"} のターンです`;
-      await set(ref(db, `rooms/${roomId}`), st);
+      await commitState(st);
     }
   };
 
@@ -857,7 +963,7 @@
       st.turn = 1 - mySeat;
       st.lastLog = `${st.seats[st.turn]?.name || "相手"} のターンです`;
     }
-    await set(ref(db, `rooms/${roomId}`), st);
+    await commitState(st);
   };
 
   function resolveFlagsAndAdvance(st, logMsg) {
