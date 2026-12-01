@@ -36,7 +36,6 @@
     overflow-x: hidden;
   }
 
-  /* Lobby / Discord Seat Selection */
   #lobby-screen {
     position: fixed;
     inset: 0;
@@ -112,7 +111,6 @@
   .btn-gold { background: linear-gradient(135deg, #d4a038, #f0cb6e); color: #111; border: none; }
   .btn-discord { background: var(--discord); color: #fff; border: none; }
 
-  /* Header */
   header {
     display: flex;
     justify-content: space-between;
@@ -138,7 +136,6 @@
   .turn-mine { background: var(--gold); color: #111; }
   .turn-opp { background: #334155; color: #e2e8f0; }
 
-  /* Board */
   main {
     flex: 1;
     display: flex;
@@ -168,7 +165,6 @@
   }
   .mini-back.tactic { border-color: var(--c-tactic); }
 
-  /* 9 Flags Grid */
   .flags-grid {
     display: grid;
     grid-template-columns: repeat(9, 1fr);
@@ -215,7 +211,6 @@
   .env-tags { display: flex; justify-content: center; gap: 2px; margin-top: 2px; font-size: 0.62rem; }
   .env-tag { padding: 1px 3px; border-radius: 3px; background: rgba(0,0,0,0.5); }
 
-  /* Cards */
   .card {
     width: 92%;
     height: 36px;
@@ -238,7 +233,6 @@
   .card.orange { background: linear-gradient(135deg, #9a3412, var(--c-orange)); }
   .card.tactic { background: linear-gradient(135deg, #115e59, var(--c-tactic)); border-color: #5eead4; font-size: 0.72rem; }
 
-  /* Hand & Draw Area */
   .bottom-dock {
     display: flex;
     justify-content: space-between;
@@ -304,7 +298,6 @@
     min-height: 20px;
   }
 
-  /* Modal for Tactic / Scout */
   .modal-backdrop {
     position: fixed; inset: 0; background: rgba(0,0,0,0.75);
     display: none; align-items: center; justify-content: center; z-index: 90;
@@ -318,11 +311,10 @@
 </head>
 <body>
 
-<!-- ロビー・着席画面 -->
 <div id="lobby-screen">
   <div class="lobby-box">
     <div class="lobby-title">BATTLE LINE</div>
-    <div class="discord-badge" id="discord-status">Discord SDK 接続待機中...</div>
+    <div class="discord-badge" id="discord-status">準備完了</div>
     <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:10px;">
       2人着席でオンライン対戦、または1人でCPU対戦を選べます
     </p>
@@ -353,7 +345,6 @@
   </div>
 </div>
 
-<!-- 戦術カード操作モーダル -->
 <div class="modal-backdrop" id="action-modal">
   <div class="modal-card">
     <h3 id="modal-title" style="color:var(--gold); margin-bottom:8px;">戦術効果</h3>
@@ -362,7 +353,6 @@
   </div>
 </div>
 
-<!-- ゲームメインUI -->
 <header>
   <div style="display:flex; align-items:center; gap:8px;">
     <strong style="color:var(--gold); letter-spacing:1px;">BATTLE LINE</strong>
@@ -406,12 +396,7 @@
   </div>
 </main>
 
-<!-- Firebase & Discord SDK -->
-<script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-  import { getDatabase, ref, set, get, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-  import { DiscordSDK } from "https://esm.sh/@discord/embedded-app-sdk@1.5.0";
-
+<script>
   const DISCORD_CLIENT_ID = "1577217844297470063";
   const firebaseConfig = {
     apiKey: "AIzaSyCNBt60S7wVSrNGPZraJLxOlY3V3qLE8xs",
@@ -424,9 +409,8 @@
     measurementId: "G-C0R1JFCPZE"
   };
 
-  const app = initializeApp(firebaseConfig);
-  const db = getDatabase(app);
-
+  let db = null;
+  let fbMod = null;
   let currentUser = {
     id: "guest_" + Math.random().toString(36).slice(2, 9),
     username: "ゲストプレイヤー"
@@ -437,46 +421,6 @@
   let selectedCardIdx = null;
   let pendingStep = null;
   let isCpuMode = false;
-
-  async function initDiscord() {
-    const statusEl = document.getElementById("discord-status");
-    try {
-      const discordSdk = new DiscordSDK(DISCORD_CLIENT_ID);
-      await discordSdk.ready();
-      statusEl.textContent = "Discord SDK 接続完了・認証中...";
-
-      if (discordSdk.instanceId) {
-        roomId = "discord_" + discordSdk.instanceId;
-      }
-
-      const { code } = await discordSdk.commands.authorize({
-        client_id: DISCORD_CLIENT_ID,
-        response_type: "code",
-        state: "",
-        prompt: "none",
-        scope: ["identify"],
-      });
-
-      const res = await fetch("/api/token", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code }),
-      });
-      const { access_token } = await res.json();
-
-      const auth = await discordSdk.commands.authenticate({ access_token });
-      if (auth?.user) {
-        currentUser.id = auth.user.id;
-        currentUser.username = auth.user.global_name || auth.user.username;
-      }
-      statusEl.textContent = `Discord接続済: ${currentUser.username}`;
-    } catch (err) {
-      statusEl.textContent = `ブラウザテストモード (Room: ${roomId})`;
-    }
-
-    document.getElementById("my-name").textContent = currentUser.username;
-    subscribeRoom();
-  }
 
   const COLORS = ["red", "blue", "green", "yellow", "purple", "orange"];
   const COLOR_LABELS = { red:"赤", blue:"青", green:"緑", yellow:"黄", purple:"紫", orange:"橙" };
@@ -596,21 +540,25 @@
     return { rank: 1, sum, label: "ホスト" };
   }
 
-  // 状態保存ヘルパー（CPUモード時はローカル完結、対人時はFirebase同期）
-  async function commitState(st) {
-    if (isCpuMode) {
-      gameState = normalizeState(st);
-      renderAll();
-      if (gameState.status === "playing" && gameState.turn === 1) {
-        setTimeout(runCpuTurn, 650);
-      }
-    } else {
-      await set(ref(db, `rooms/${roomId}`), st);
-    }
+  function normalizeState(raw) {
+    if (!raw) return createInitialState(true);
+    raw.seats = raw.seats || [null, null];
+    raw.troopDeck = raw.troopDeck || [];
+    raw.tacticDeck = raw.tacticDeck || [];
+    raw.hands = [raw.hands?.[0] || [], raw.hands?.[1] || []];
+    raw.tacticsPlayed = raw.tacticsPlayed || [0, 0];
+    raw.flags = (raw.flags || []).map((f, i) => ({
+      index: i,
+      owner: f?.owner ?? null,
+      env: f?.env || [],
+      slots: [f?.slots?.[0] || [], f?.slots?.[1] || []],
+      firstCompletedBy: f?.firstCompletedBy ?? null
+    }));
+    return raw;
   }
 
-  // CPU対戦開始（1人用）
-  window.startCpuMatch = () => {
+  // 1人用CPU対戦（外部通信に一切依存せず即座に開始）
+  function startCpuMatch() {
     isCpuMode = true;
     mySeat = 0;
     selectedCardIdx = null;
@@ -627,15 +575,25 @@
     fresh.lastLog = "CPU対戦開始！あなたのターンです";
     gameState = normalizeState(fresh);
     renderAll();
-  };
+  }
 
-  // CPUの思考・自動行動
+  async function commitState(st) {
+    if (isCpuMode) {
+      gameState = normalizeState(st);
+      renderAll();
+      if (gameState.status === "playing" && gameState.turn === 1) {
+        setTimeout(runCpuTurn, 650);
+      }
+    } else if (db && fbMod) {
+      await fbMod.set(fbMod.ref(db, `rooms/${roomId}`), st);
+    }
+  }
+
   function runCpuTurn() {
     if (!isCpuMode || !gameState || gameState.status !== "playing" || gameState.turn !== 1) return;
-    const st = structuredClone(gameState);
+    const st = JSON.parse(JSON.stringify(gameState));
     const cpuHand = st.hands[1];
 
-    // 配置可能なカード（部隊カード or 士気戦術）と空きフラッグを評価
     let bestMove = null;
     let bestScore = -999;
 
@@ -654,9 +612,8 @@
 
         const testSlots = [...flag.slots[1], card];
         const evalRes = evaluateFormation(testSlots, flag.env.includes("fog"));
-        // すでにカードがあるフラッグを優先して役を作る
         let score = evalRes.rank * 25 + evalRes.sum + (flag.slots[1].length * 8);
-        if (flag.slots[0].length > 0) score += 5; // 相手が置いている場所に対抗
+        if (flag.slots[0].length > 0) score += 5;
 
         if (score > bestScore) {
           bestScore = score;
@@ -676,13 +633,11 @@
       }
       resolveFlagsAndAdvance(st, `CPUがフラッグ${bestMove.fIdx + 1}にカードを配置`);
     } else if (cpuHand.length > 0) {
-      // 出せるカードがない場合は環境/謀略戦術を破棄的に使用してターン進行
       const [discarded] = cpuHand.splice(0, 1);
       if (discarded.type === "tactic") st.tacticsPlayed[1]++;
       resolveFlagsAndAdvance(st, `CPUが【${discarded.name}】を消費`);
     }
 
-    // ドローフェイズなら山札から自動ドロー
     if (st.status === "playing" && st.phase === "draw") {
       if (st.troopDeck.length > 0) {
         st.hands[1].push(st.troopDeck.shift());
@@ -698,86 +653,61 @@
     renderAll();
   }
 
-  function subscribeRoom() {
-    const roomRef = ref(db, `rooms/${roomId}`);
-    onValue(roomRef, async (snapshot) => {
-      if (isCpuMode) return;
-      if (!snapshot.exists()) {
-        const init = createInitialState(true);
-        await set(roomRef, init);
-        return;
-      }
-      gameState = normalizeState(snapshot.val());
-
-      mySeat = -1;
-      if (gameState.seats[0]?.id === currentUser.id) mySeat = 0;
-      if (gameState.seats[1]?.id === currentUser.id) mySeat = 1;
-
-      renderAll();
-    });
-  }
-
-  function normalizeState(raw) {
-    raw.seats = raw.seats || [null, null];
-    raw.troopDeck = raw.troopDeck || [];
-    raw.tacticDeck = raw.tacticDeck || [];
-    raw.hands = [raw.hands?.[0] || [], raw.hands?.[1] || []];
-    raw.tacticsPlayed = raw.tacticsPlayed || [0, 0];
-    raw.flags = (raw.flags || []).map((f, i) => ({
-      index: i,
-      owner: f?.owner ?? null,
-      env: f?.env || [],
-      slots: [f?.slots?.[0] || [], f?.slots?.[1] || []],
-      firstCompletedBy: f?.firstCompletedBy ?? null
-    }));
-    return raw;
-  }
-
-  window.sitDown = async (seatIdx) => {
-    isCpuMode = false;
-    const roomRef = ref(db, `rooms/${roomId}`);
-    const snap = await get(roomRef);
-    const st = normalizeState(snap.val());
-
-    if (st.seats[seatIdx] && st.seats[seatIdx].id !== currentUser.id) {
-      alert("その座席はすでに他のプレイヤーが着席しています。");
+  async function sitDown(seatIdx) {
+    if (!db || !fbMod) {
+      alert("データベース接続準備中です。少し待つか、先に「1人でCPUと対戦する」をお試しください。");
       return;
     }
-    const other = 1 - seatIdx;
-    if (st.seats[other]?.id === currentUser.id) st.seats[other] = null;
+    try {
+      isCpuMode = false;
+      const roomRef = fbMod.ref(db, `rooms/${roomId}`);
+      const snap = await fbMod.get(roomRef);
+      const st = normalizeState(snap.exists() ? snap.val() : createInitialState(true));
 
-    st.seats[seatIdx] = { id: currentUser.id, name: currentUser.username };
-    st.useTactics = document.getElementById("opt-tactics").checked;
+      if (st.seats[seatIdx] && st.seats[seatIdx].id !== currentUser.id) {
+        alert("その座席はすでに他のプレイヤーが着席しています。");
+        return;
+      }
+      const other = 1 - seatIdx;
+      if (st.seats[other]?.id === currentUser.id) st.seats[other] = null;
 
-    if (st.seats[0] && st.seats[1] && st.status === "waiting") {
-      const fresh = createInitialState(st.useTactics);
-      fresh.seats = st.seats;
-      fresh.status = "playing";
-      fresh.hands[0] = fresh.troopDeck.splice(0, 7);
-      fresh.hands[1] = fresh.troopDeck.splice(0, 7);
-      fresh.lastLog = `${fresh.seats[0].name} vs ${fresh.seats[1].name} 対戦開始！`;
-      await set(roomRef, fresh);
-    } else {
-      await set(roomRef, st);
+      st.seats[seatIdx] = { id: currentUser.id, name: currentUser.username };
+      st.useTactics = document.getElementById("opt-tactics").checked;
+
+      if (st.seats[0] && st.seats[1] && st.status === "waiting") {
+        const fresh = createInitialState(st.useTactics);
+        fresh.seats = st.seats;
+        fresh.status = "playing";
+        fresh.hands[0] = fresh.troopDeck.splice(0, 7);
+        fresh.hands[1] = fresh.troopDeck.splice(0, 7);
+        fresh.lastLog = `${fresh.seats[0].name} vs ${fresh.seats[1].name} 対戦開始！`;
+        await fbMod.set(roomRef, fresh);
+      } else {
+        await fbMod.set(roomRef, st);
+      }
+    } catch (err) {
+      alert("着席エラー（Firebaseのルール公開設定を確認してください）: " + err.message);
     }
-  };
+  }
 
-  window.resetRoom = async () => {
+  async function resetRoom() {
     isCpuMode = false;
     const useTactics = document.getElementById("opt-tactics").checked;
-    await set(ref(db, `rooms/${roomId}`), createInitialState(useTactics));
-  };
+    if (db && fbMod) {
+      await fbMod.set(fbMod.ref(db, `rooms/${roomId}`), createInitialState(useTactics));
+    }
+  }
 
-  window.selectHandCard = (idx) => {
+  function selectHandCard(idx) {
     if (!isMyTurn() || gameState.phase !== "play") return;
     selectedCardIdx = (selectedCardIdx === idx) ? null : idx;
     pendingStep = null;
     renderAll();
-  };
+  }
 
-  window.onClickFlag = async (flagIdx) => {
+  async function onClickFlag(flagIdx) {
     if (!isMyTurn()) return;
-    const st = structuredClone(gameState);
+    const st = JSON.parse(JSON.stringify(gameState));
     const flag = st.flags[flagIdx];
 
     if (pendingStep) {
@@ -843,7 +773,7 @@
 
       openTargetCardModal(card, flagIdx, validCards);
     }
-  };
+  }
 
   function openTargetCardModal(tacticCard, flagIdx, targetCards) {
     const modal = document.getElementById("action-modal");
@@ -858,7 +788,7 @@
       btn.textContent = tc.type === "troop" ? `${COLOR_LABELS[tc.color]} ${tc.value}` : tc.name;
       btn.onclick = async () => {
         modal.classList.remove("open");
-        const st = structuredClone(gameState);
+        const st = JSON.parse(JSON.stringify(gameState));
         const flag = st.flags[flagIdx];
         const side = (tacticCard.id === "redeploy") ? mySeat : (1 - mySeat);
         const pos = flag.slots[side].findIndex(c => c.uid === tc.uid);
@@ -907,9 +837,9 @@
     await commitState(st);
   }
 
-  window.triggerScout = async () => {
+  async function triggerScout() {
     if (!isMyTurn() || gameState.phase !== "play" || selectedCardIdx === null) return;
-    const st = structuredClone(gameState);
+    const st = JSON.parse(JSON.stringify(gameState));
     const card = st.hands[mySeat][selectedCardIdx];
     if (card.id !== "scout") return;
 
@@ -920,11 +850,11 @@
     st.scoutDrawLeft = 3;
     st.lastLog = `${currentUser.username} が【偵察】を発動！山札から3枚引いてください`;
     await commitState(st);
-  };
+  }
 
-  window.drawCard = async (deckType) => {
+  async function drawCard(deckType) {
     if (!isMyTurn()) return;
-    const st = structuredClone(gameState);
+    const st = JSON.parse(JSON.stringify(gameState));
     const deck = deckType === "troop" ? st.troopDeck : st.tacticDeck;
     if (deck.length === 0) return;
 
@@ -948,11 +878,11 @@
       st.lastLog = `${st.seats[st.turn]?.name || "相手"} のターンです`;
       await commitState(st);
     }
-  };
+  }
 
-  window.returnCardForScout = async (idx) => {
+  async function returnCardForScout(idx) {
     if (!isMyTurn() || gameState.phase !== "scout_return") return;
-    const st = structuredClone(gameState);
+    const st = JSON.parse(JSON.stringify(gameState));
     const [ret] = st.hands[mySeat].splice(idx, 1);
     if (ret.type === "troop") st.troopDeck.unshift(ret);
     else st.tacticDeck.unshift(ret);
@@ -964,7 +894,7 @@
       st.lastLog = `${st.seats[st.turn]?.name || "相手"} のターンです`;
     }
     await commitState(st);
-  };
+  }
 
   function resolveFlagsAndAdvance(st, logMsg) {
     for (const f of st.flags) {
@@ -1156,7 +1086,65 @@
     return el;
   }
 
-  initDiscord();
+  // 外部ライブラリ（Firebase / Discord SDK）は非同期で安全に読み込み、失敗してもCPUモードを阻害しない
+  async function initExternalServices() {
+    const statusEl = document.getElementById("discord-status");
+    try {
+      const appMod = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
+      fbMod = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js");
+      const app = appMod.initializeApp(firebaseConfig);
+      db = fbMod.getDatabase(app);
+
+      const roomRef = fbMod.ref(db, `rooms/${roomId}`);
+      fbMod.onValue(roomRef, async (snapshot) => {
+        if (isCpuMode) return;
+        if (!snapshot.exists()) {
+          await fbMod.set(roomRef, createInitialState(true));
+          return;
+        }
+        gameState = normalizeState(snapshot.val());
+        mySeat = -1;
+        if (gameState.seats[0]?.id === currentUser.id) mySeat = 0;
+        if (gameState.seats[1]?.id === currentUser.id) mySeat = 1;
+        renderAll();
+      });
+      statusEl.textContent = "オンライン通信接続済";
+    } catch (e) {
+      statusEl.textContent = "オフライン / CPUモード対応";
+    }
+
+    try {
+      const { DiscordSDK } = await import("https://esm.sh/@discord/embedded-app-sdk@1.5.0");
+      const discordSdk = new DiscordSDK(DISCORD_CLIENT_ID);
+      await discordSdk.ready();
+      if (discordSdk.instanceId) roomId = "discord_" + discordSdk.instanceId;
+
+      const { code } = await discordSdk.commands.authorize({
+        client_id: DISCORD_CLIENT_ID,
+        response_type: "code",
+        state: "",
+        prompt: "none",
+        scope: ["identify"],
+      });
+      const res = await fetch("/api/token", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code }),
+      });
+      const { access_token } = await res.json();
+      const auth = await discordSdk.commands.authenticate({ access_token });
+      if (auth?.user) {
+        currentUser.id = auth.user.id;
+        currentUser.username = auth.user.global_name || auth.user.username;
+      }
+      statusEl.textContent = `Discord接続済: ${currentUser.username}`;
+    } catch (e) {
+      // Discord外ブラウザでは無視
+    }
+    document.getElementById("my-name").textContent = currentUser.username;
+  }
+
+  initExternalServices();
 </script>
 </body>
 </html>
