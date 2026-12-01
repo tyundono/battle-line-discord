@@ -1,0 +1,11 @@
+{
+  "name": "battle-line-discord-activity",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "npx serve ."
+  },
+  "dependencies": {
+    "@discord/embedded-app-sdk": "^1.5.0"
+  }
+}
