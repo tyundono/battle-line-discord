@@ -1,0 +1,2056 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>BATTLE LINE - Royal Mediterranean Edition</title>
+<style>
+  :root {
+    --bg-table: #132238;
+    --bg-panel: #19283e;
+    --wood-dark: #2c1810;
+    --wood-mid: #4a2818;
+    --wood-light: #6e3d24;
+    --stone-light: #e8dec8;
+    --stone-mid: #d6c7a9;
+    --stone-dark: #b8a582;
+    --gold: #eab948;
+    --gold-bright: #ffe48f;
+    --gold-dark: #9c7118;
+    --gold-glow: rgba(234, 185, 72, 0.55);
+    --discord: #5865F2;
+    --danger: #dc2626;
+    --text-main: #f8fafc;
+    --text-dark: #1e293b;
+    --text-muted: #cbd5e1;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+
+  body {
+    /* 黒背景を廃止し、地中海の深いロイヤルブルー＆エメラルドの戦術テーブル空間へ */
+    background:
+      radial-gradient(ellipse at 50% 15%, rgba(234, 185, 72, 0.16) 0%, transparent 55%),
+      radial-gradient(circle at 50% 50%, #1e3a5f 0%, #10233c 55%, #0a1626 100%);
+    color: var(--text-main);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+  }
+
+  /* =========================================================
+     ロビー画面
+     ========================================================= */
+  #lobby-screen {
+    position: fixed;
+    inset: 0;
+    background: rgba(11, 24, 42, 0.88);
+    backdrop-filter: blur(8px);
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .lobby-box {
+    background: linear-gradient(165deg, #1d3252 0%, #111f36 100%);
+    border: 2px solid var(--gold);
+    border-radius: 18px;
+    padding: 26px;
+    max-width: 540px;
+    width: 100%;
+    text-align: center;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.65), inset 0 0 0 1px rgba(255, 228, 143, 0.25);
+  }
+  .lobby-title {
+    font-family: "Georgia", "Times New Roman", serif;
+    font-size: 2.2rem;
+    font-weight: 900;
+    letter-spacing: 5px;
+    background: linear-gradient(180deg, #fff6d1 0%, #eab948 55%, #a87918 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.45));
+    margin-bottom: 8px;
+  }
+  .status-pill {
+    display: inline-block;
+    background: rgba(88, 101, 242, 0.25);
+    border: 1px solid rgba(165, 180, 252, 0.6);
+    color: #e0e7ff;
+    font-size: 0.78rem;
+    padding: 4px 14px;
+    border-radius: 999px;
+    margin-bottom: 12px;
+  }
+  .error-box {
+    background: rgba(220, 38, 38, 0.22);
+    border: 1px solid #f87171;
+    color: #fecaca;
+    font-size: 0.78rem;
+    padding: 8px;
+    border-radius: 8px;
+    margin-bottom: 12px;
+    display: none;
+    word-break: break-all;
+  }
+  .options-box {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 12px;
+    background: rgba(255,255,255,0.06);
+    padding: 10px;
+    border-radius: 10px;
+    border: 1px solid rgba(234, 185, 72, 0.3);
+  }
+  .seats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin: 14px 0;
+  }
+  .seat-card {
+    background: linear-gradient(180deg, #162742 0%, #0f1b2e 100%);
+    border: 1px solid rgba(234, 185, 72, 0.3);
+    border-radius: 12px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .seat-card.occupied {
+    border-color: var(--gold);
+    box-shadow: 0 0 18px rgba(234, 185, 72, 0.28);
+  }
+  .seat-role { font-size: 0.72rem; color: var(--gold); font-weight: 800; letter-spacing: 1.5px; }
+  .seat-name { font-size: 0.96rem; font-weight: 700; min-height: 22px; }
+
+  .btn {
+    padding: 9px 14px;
+    border-radius: 8px;
+    border: 1px solid rgba(234, 185, 72, 0.35);
+    background: linear-gradient(180deg, #253d63 0%, #172742 100%);
+    color: var(--text-main);
+    font-weight: 700;
+    cursor: pointer;
+    font-size: 0.83rem;
+    transition: all 0.16s ease;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.35);
+  }
+  .btn:hover:not(:disabled) { border-color: var(--gold-bright); transform: translateY(-1px); box-shadow: 0 5px 14px rgba(234, 185, 72, 0.3); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-gold {
+    background: linear-gradient(135deg, #c79022 0%, #f7d674 50%, #d49d2a 100%);
+    color: #1a1205;
+    border: 1px solid #fff5cc;
+    font-weight: 900;
+    box-shadow: 0 4px 14px rgba(234, 185, 72, 0.4);
+  }
+  .btn-discord { background: linear-gradient(135deg, #4f5be0, #6875f5); color: #fff; border: 1px solid #a5b4fc; }
+  .btn-info { background: linear-gradient(180deg, #0f766e, #115e59); border-color: #5eead4; color: #ccfbf1; }
+  .btn-info:hover:not(:disabled) { background: #14b8a6; color: #06211f; }
+  .btn-danger { background: linear-gradient(180deg, #991b1b, #7f1d1d); border-color: #fca5a5; color: #fee2e2; }
+  .btn-danger:hover:not(:disabled) { background: #dc2626; color: #fff; }
+
+  /* =========================================================
+     ヘッダー＆ステータスバー
+     ========================================================= */
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 16px;
+    background: linear-gradient(180deg, #182c49 0%, #101f36 100%);
+    border-bottom: 2px solid rgba(234, 185, 72, 0.4);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.45);
+    font-size: 0.84rem;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .brand-title {
+    font-family: "Georgia", serif;
+    font-weight: 900;
+    letter-spacing: 2px;
+    font-size: 1.05rem;
+    background: linear-gradient(180deg, #fff5cc, #eab948);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .badge {
+    background: rgba(15, 28, 48, 0.85);
+    border: 1px solid rgba(234, 185, 72, 0.35);
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-weight: 700;
+    font-size: 0.78rem;
+  }
+  .turn-banner {
+    padding: 5px 18px;
+    border-radius: 999px;
+    font-weight: 900;
+    font-size: 0.82rem;
+    letter-spacing: 0.6px;
+  }
+  .turn-mine {
+    background: linear-gradient(135deg, #d49b26, #ffe388, #d49b26);
+    color: #1a1205;
+    border: 1px solid #fff9db;
+    box-shadow: 0 0 16px var(--gold-glow);
+  }
+  .turn-opp { background: #1e3352; color: #cbd5e1; border: 1px solid rgba(255,255,255,0.18); }
+
+  main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    max-width: 1320px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 6px 10px 10px;
+    gap: 6px;
+  }
+
+  .opp-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: linear-gradient(90deg, rgba(22,40,68,0.9), rgba(32,56,92,0.9), rgba(22,40,68,0.9));
+    padding: 6px 16px;
+    border-radius: 10px;
+    border: 1px solid rgba(234, 185, 72, 0.3);
+    font-size: 0.8rem;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.3);
+  }
+  .mini-backs { display: flex; gap: 5px; }
+  .mini-back {
+    width: 20px; height: 28px; border-radius: 4px;
+    background: linear-gradient(145deg, #7c2d12, #431407);
+    border: 1px solid var(--gold);
+    box-shadow: 0 2px 4px rgba(0,0,0,0.45);
+    position: relative;
+  }
+  .mini-back::after {
+    content: "⚔";
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.55rem;
+    color: var(--gold-bright);
+  }
+  .mini-back.tactic {
+    border-color: #5eead4;
+    background: linear-gradient(145deg, #115e59, #042f2e);
+  }
+  .mini-back.tactic::after { content: "✦"; color: #99f6e4; }
+
+  .status-msg {
+    text-align: center;
+    font-size: 0.86rem;
+    color: var(--gold-bright);
+    font-weight: 800;
+    min-height: 22px;
+    letter-spacing: 0.4px;
+    text-shadow: 0 2px 6px rgba(0,0,0,0.65);
+  }
+
+  /* =========================================================
+     戦場ボード（黒背景から脱却！高級マホガニー木枠 × 古代大理石の盤面）
+     ========================================================= */
+  .battlefield-arena {
+    /* マホガニー木製ボード外枠 */
+    background: linear-gradient(145deg, var(--wood-light) 0%, var(--wood-mid) 45%, var(--wood-dark) 100%);
+    border: 2px solid var(--gold);
+    border-radius: 18px;
+    padding: 10px;
+    box-shadow:
+      0 14px 35px rgba(0, 0, 0, 0.55),
+      inset 0 2px 4px rgba(255, 255, 255, 0.25),
+      inset 0 -3px 6px rgba(0, 0, 0, 0.65);
+    position: relative;
+  }
+
+  /* 内側の古代大理石・羊皮紙戦術フィールド */
+  .battlefield-inner {
+    background:
+      radial-gradient(ellipse at 50% 50%, #f3ebd8 0%, var(--stone-light) 55%, var(--stone-mid) 100%);
+    border-radius: 12px;
+    padding: 8px 6px;
+    border: 1px solid #8c6d3f;
+    box-shadow: inset 0 3px 12px rgba(44, 24, 16, 0.45);
+    position: relative;
+  }
+  /* 中央を走るブロンズの戦線ライン */
+  .battlefield-inner::before {
+    content: "";
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    top: 50%;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, rgba(139, 94, 43, 0.45), transparent);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .flags-grid {
+    display: grid;
+    grid-template-columns: repeat(9, 1fr);
+    gap: 7px;
+    align-items: stretch;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* 各フラッグの石畳レーン（明るい大理石ベース） */
+  .flag-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: 5px;
+    background: linear-gradient(180deg, rgba(255, 252, 245, 0.65) 0%, rgba(214, 199, 169, 0.75) 50%, rgba(255, 252, 245, 0.65) 100%);
+    border-radius: 10px;
+    padding: 5px 3px;
+    border: 1px solid rgba(139, 94, 43, 0.35);
+    box-shadow: 0 2px 5px rgba(44, 24, 16, 0.15), inset 0 0 10px rgba(184, 165, 130, 0.4);
+    transition: all 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .flag-col:hover {
+    border-color: #9c7118;
+    background: linear-gradient(180deg, rgba(255, 254, 250, 0.85) 0%, rgba(226, 213, 186, 0.85) 50%, rgba(255, 254, 250, 0.85) 100%);
+  }
+
+  /* カード選択中に配置可能なレーンが黄金に輝く演出 */
+  .flag-col.targetable {
+    border: 2px solid #d97706;
+    background: linear-gradient(180deg, rgba(254, 243, 199, 0.9) 0%, rgba(253, 230, 138, 0.75) 50%, rgba(254, 240, 138, 0.95) 100%);
+    box-shadow: 0 0 18px rgba(245, 158, 11, 0.6), inset 0 0 10px rgba(245, 158, 11, 0.3);
+    cursor: pointer;
+    transform: translateY(-3px);
+  }
+
+  /* カード配置ゾーン（相手陣・自陣） */
+  .slots-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-height: 126px;
+    width: 100%;
+    align-items: center;
+    padding: 2px 0;
+  }
+  .slots-stack.opp-zone { justify-content: flex-end; }
+  .slots-stack.my-zone { justify-content: flex-start; }
+
+  /* 空のカードスロット（大理石に刻まれた彫り込み枠） */
+  .empty-slot {
+    width: 94%;
+    height: 36px;
+    border-radius: 6px;
+    border: 1px dashed rgba(120, 83, 40, 0.38);
+    background: rgba(168, 146, 110, 0.22);
+    box-shadow: inset 0 1px 4px rgba(74, 48, 22, 0.22);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.58rem;
+    font-weight: 800;
+    color: rgba(110, 74, 34, 0.48);
+    letter-spacing: 1px;
+    transition: all 0.2s;
+  }
+  .flag-col.targetable .my-zone .empty-slot {
+    border: 1.5px solid #b45309;
+    background: rgba(251, 191, 36, 0.28);
+    color: #78350f;
+    box-shadow: 0 0 8px rgba(245, 158, 11, 0.35);
+  }
+
+  /* 中央のフラッグストーン（古代ブロンズ＆ゴールドの境界標） */
+  .flag-stone {
+    width: 96%;
+    padding: 7px 3px;
+    border-radius: 8px;
+    background: linear-gradient(180deg, #3b281c 0%, #24170f 100%);
+    border: 1.5px solid var(--gold);
+    box-shadow: 0 3px 8px rgba(44, 24, 16, 0.5), inset 0 1px 0 rgba(255, 235, 175, 0.35);
+    text-align: center;
+    font-family: "Georgia", serif;
+    font-size: 0.74rem;
+    font-weight: 900;
+    letter-spacing: 0.8px;
+    color: var(--gold-bright);
+    position: relative;
+    transition: all 0.2s;
+  }
+  .flag-stone.claimable {
+    border-color: #10b981;
+    background: linear-gradient(180deg, #059669 0%, #065f46 100%);
+    color: #fff;
+    box-shadow: 0 0 16px rgba(16, 185, 129, 0.85);
+    cursor: pointer;
+    animation: pulseClaim 1.25s infinite;
+  }
+  .flag-stone.manual-clickable { cursor: pointer; }
+  .flag-stone.manual-clickable:hover { border-color: #fff; }
+  @keyframes pulseClaim {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.06); }
+  }
+  .flag-stone.won-mine {
+    background: linear-gradient(135deg, #b45309 0%, #f59e0b 50%, #d97706 100%);
+    color: #1a1205;
+    border: 1.5px solid #fef08a;
+    box-shadow: 0 0 14px rgba(217, 119, 6, 0.75);
+  }
+  .flag-stone.won-opp {
+    background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 50%, #1d4ed8 100%);
+    color: #fff;
+    border: 1.5px solid #bfdbfe;
+    box-shadow: 0 0 14px rgba(37, 99, 235, 0.7);
+  }
+  .env-tags { display: flex; justify-content: center; gap: 3px; margin-top: 3px; font-family: sans-serif; font-size: 0.62rem; }
+  .env-tag { padding: 1px 5px; border-radius: 4px; background: rgba(0,0,0,0.75); color: #5eead4; border: 1px solid rgba(94, 234, 212, 0.5); }
+
+  /* =========================================================
+     高級TCGカードデザイン（ゴールド額縁＆宝石エナメル仕上げ）
+     ========================================================= */
+  .card {
+    width: 94%;
+    height: 36px;
+    border-radius: 7px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 7px;
+    font-weight: 800;
+    font-size: 0.85rem;
+    color: #fff;
+    /* 石盤の上にくっきり浮かぶ立体シャドウ＋ゴールドベゼル */
+    box-shadow: 0 3px 6px rgba(44, 24, 16, 0.45), inset 0 1px 0 rgba(255,255,255,0.5);
+    border: 1.5px solid #e6c26b;
+    position: relative;
+    overflow: hidden;
+  }
+  /* 内側の繊細な金箔フレーム */
+  .card::before {
+    content: "";
+    position: absolute;
+    inset: 2px;
+    border-radius: 4px;
+    border: 1px solid rgba(255, 255, 255, 0.32);
+    pointer-events: none;
+  }
+  /* ホログラム光沢シマー */
+  .card::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -120%;
+    width: 60%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+    transform: skewX(-22deg);
+    transition: left 0.55s ease;
+    pointer-events: none;
+  }
+  .hand-card:hover::after, .hand-card.selected::after {
+    left: 160%;
+  }
+
+  /* 6色の宝石エナメルグラデーション */
+  .card.red {
+    background: linear-gradient(145deg, #ef4444 0%, #b91c1c 55%, #7f1d1d 100%);
+  }
+  .card.blue {
+    background: linear-gradient(145deg, #3b82f6 0%, #1d4ed8 55%, #1e3a8a 100%);
+  }
+  .card.green {
+    background: linear-gradient(145deg, #10b981 0%, #047857 55%, #064e3b 100%);
+  }
+  .card.yellow {
+    background: linear-gradient(145deg, #fde047 0%, #eab308 55%, #a16207 100%);
+    color: #1a1205;
+  }
+  .card.purple {
+    background: linear-gradient(145deg, #a855f7 0%, #6d28d9 55%, #4c1d95 100%);
+  }
+  .card.orange {
+    background: linear-gradient(145deg, #fb923c 0%, #ea580c 55%, #9a3412 100%);
+  }
+  .card.tactic {
+    background: linear-gradient(145deg, #14b8a6 0%, #0f766e 55%, #063735 100%);
+    border-color: #5eead4;
+    font-size: 0.72rem;
+    justify-content: center;
+  }
+
+  .board-num {
+    font-family: "Georgia", serif;
+    font-size: 1.04rem;
+    font-weight: 900;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+  }
+  .card.yellow .board-num { text-shadow: none; }
+  .board-suit {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 0.72rem;
+  }
+
+  /* =========================================================
+     手札デッキドック（下部）
+     ========================================================= */
+  .bottom-dock {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+    background: linear-gradient(180deg, #1a2f4d 0%, #101f36 100%);
+    padding: 10px 16px;
+    border-radius: 16px;
+    border: 1.5px solid rgba(234, 185, 72, 0.4);
+    box-shadow: 0 -6px 24px rgba(0,0,0,0.45);
+  }
+  .hand-cards {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+    flex: 1;
+  }
+
+  /* 手札のフルサイズ・ロイヤルカード */
+  .hand-card {
+    width: 86px;
+    height: 122px;
+    border-radius: 12px;
+    border: 2px solid var(--gold);
+    flex-direction: column;
+    justify-content: space-between;
+    cursor: pointer;
+    transition: transform 0.2s cubic-bezier(0.2, 0.85, 0.25, 1), box-shadow 0.2s;
+    text-align: center;
+    padding: 7px 6px;
+    box-shadow: 0 8px 18px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.55);
+  }
+  .hand-card.tactic {
+    border-color: #5eead4;
+  }
+  .hand-card::before {
+    inset: 3px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.42);
+  }
+  .hand-card:hover {
+    transform: translateY(-10px) scale(1.04);
+    box-shadow: 0 16px 26px rgba(0,0,0,0.65), 0 0 16px rgba(234, 185, 72, 0.4);
+    z-index: 5;
+  }
+  .hand-card.selected {
+    transform: translateY(-16px) scale(1.06);
+    box-shadow: 0 0 0 2px #101f36, 0 0 0 4px var(--gold-bright), 0 18px 30px rgba(234, 185, 72, 0.65);
+    z-index: 6;
+  }
+
+  .card-corner-top {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.76rem;
+    font-weight: 900;
+  }
+  .card-emblem {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle, rgba(255,255,255,0.22) 0%, rgba(0,0,0,0.25) 100%);
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(255, 243, 196, 0.65);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.35), inset 0 1px 4px rgba(255,255,255,0.3);
+  }
+  .hand-card.yellow .card-emblem {
+    background: radial-gradient(circle, rgba(255,255,255,0.55) 0%, rgba(180,120,0,0.2) 100%);
+    border-color: rgba(120, 65, 0, 0.45);
+  }
+  .hand-card .num {
+    font-family: "Georgia", "Times New Roman", serif;
+    font-size: 1.8rem;
+    font-weight: 900;
+    line-height: 1;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+  }
+  .hand-card.yellow .num {
+    text-shadow: 0 1px 0 rgba(255,255,255,0.6);
+  }
+  .card-corner-bot {
+    width: 100%;
+    font-size: 0.66rem;
+    font-weight: 800;
+    letter-spacing: 0.8px;
+    background: rgba(0, 0, 0, 0.32);
+    border-radius: 4px;
+    padding: 2px 0;
+  }
+  .hand-card.yellow .card-corner-bot {
+    background: rgba(0, 0, 0, 0.14);
+  }
+
+  /* 戦術カードのプレミアム表示 */
+  .tactic-title {
+    font-size: 0.76rem;
+    font-weight: 900;
+    line-height: 1.15;
+    color: #fff;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.65);
+  }
+  .tactic-short {
+    font-size: 0.62rem;
+    line-height: 1.2;
+    color: #ccfbf1;
+    background: rgba(4, 24, 24, 0.55);
+    border: 1px solid rgba(94, 234, 212, 0.35);
+    padding: 3px 4px;
+    border-radius: 5px;
+    width: 100%;
+  }
+
+  /* 山札デザイン（立体カード束） */
+  .decks-area { display: flex; gap: 10px; }
+  .deck-btn {
+    width: 78px;
+    height: 114px;
+    border-radius: 10px;
+    border: 1.5px solid var(--gold);
+    background: linear-gradient(155deg, #6e351a 0%, #3b190a 100%);
+    color: var(--text-main);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-weight: 800;
+    font-size: 0.74rem;
+    gap: 5px;
+    box-shadow: 0 5px 0 #1f0c04, 0 8px 16px rgba(0,0,0,0.5);
+    position: relative;
+    transition: all 0.16s;
+  }
+  #btn-draw-tactic {
+    border-color: #5eead4;
+    background: linear-gradient(155deg, #115e59 0%, #042f2e 100%);
+    box-shadow: 0 5px 0 #021a19, 0 8px 16px rgba(0,0,0,0.5);
+  }
+  .deck-btn::before {
+    content: "";
+    position: absolute;
+    inset: 4px;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    pointer-events: none;
+  }
+  .deck-btn.active {
+    border-color: var(--gold-bright);
+    box-shadow: 0 5px 0 #8a6924, 0 0 20px var(--gold-glow);
+    transform: translateY(-3px);
+  }
+  .deck-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+
+  /* モーダル共通 */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(10, 22, 38, 0.85);
+    backdrop-filter: blur(6px);
+    display: none; align-items: center; justify-content: center; z-index: 200;
+    padding: 14px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-card {
+    background: #182b47; border: 1.5px solid var(--gold);
+    border-radius: 12px; padding: 20px; max-width: 420px; width: 92%; text-align: center;
+  }
+
+  .guide-card {
+    background: linear-gradient(170deg, #1c3152 0%, #111f36 100%);
+    border: 1.5px solid var(--gold);
+    border-radius: 14px;
+    padding: 20px;
+    max-width: 680px;
+    width: 100%;
+    max-height: 86vh;
+    overflow-y: auto;
+    text-align: left;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.75);
+  }
+  .guide-section {
+    margin-bottom: 16px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(234, 185, 72, 0.28);
+    border-radius: 10px;
+    padding: 12px;
+  }
+  .guide-section h4 {
+    color: var(--gold-bright);
+    margin-bottom: 8px;
+    font-size: 0.95rem;
+    border-bottom: 1px solid rgba(234, 185, 72, 0.28);
+    padding-bottom: 4px;
+  }
+  .rank-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 0.82rem;
+  }
+  .rank-list li {
+    display: flex;
+    justify-content: space-between;
+    background: rgba(13, 25, 44, 0.85);
+    padding: 6px 10px;
+    border-radius: 6px;
+  }
+  .tactic-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  @media (max-width: 560px) {
+    .tactic-grid { grid-template-columns: 1fr; }
+  }
+  .tactic-item {
+    background: rgba(13, 25, 44, 0.85);
+    border: 1px solid rgba(94, 234, 212, 0.35);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 0.78rem;
+  }
+  .tactic-item strong {
+    color: #5eead4;
+    display: block;
+    margin-bottom: 2px;
+    font-size: 0.84rem;
+  }
+  .tactic-cat {
+    font-size: 0.68rem;
+    color: var(--gold);
+    margin-left: 6px;
+  }
+</style>
+</head>
+<body>
+
+<div id="lobby-screen">
+  <div class="lobby-box">
+    <div class="lobby-title">BATTLE LINE</div>
+    <div class="status-pill" id="discord-status">ボイスチャンネル接続中...</div>
+
+    <div class="error-box" id="error-box"></div>
+    <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:10px;">
+      同じボイスチャンネルに入った2人が着席すると先攻・後攻をランダムに決めて開始します
+    </p>
+
+    <div class="options-box">
+      <label style="font-size:0.82rem; color:var(--text-main); cursor:pointer;">
+        <input type="checkbox" id="opt-tactics" checked> 戦術カード（全10種）を使用する
+      </label>
+      <label style="font-size:0.82rem; color:var(--text-main); cursor:pointer;">
+        <input type="checkbox" id="opt-auto-flag" checked> フラッグを自動獲得する（OFFで手動獲得宣言）
+      </label>
+      <div style="font-size:0.72rem; color:var(--text-muted);" id="option-sync-note">※設定変更は自動で相手にも同期されます</div>
+    </div>
+
+    <div class="seats-grid">
+      <div class="seat-card" id="seat-0-box">
+        <div class="seat-role">COMMANDER A</div>
+        <div class="seat-name" id="seat-0-name">空席</div>
+        <button type="button" class="btn btn-discord" id="btn-sit-0">枠Aに着席する</button>
+      </div>
+      <div class="seat-card" id="seat-1-box">
+        <div class="seat-role">COMMANDER B</div>
+        <div class="seat-name" id="seat-1-name">空席</div>
+        <button type="button" class="btn btn-discord" id="btn-sit-1">枠Bに着席する</button>
+      </div>
+    </div>
+
+    <div style="display:flex; justify-content:center; gap:8px; margin-top:14px; flex-wrap:wrap;">
+      <button type="button" class="btn btn-gold" id="btn-cpu-start">1人でCPUと対戦する</button>
+      <button type="button" class="btn btn-info" id="btn-lobby-guide">ルール・カード一覧</button>
+      <button type="button" class="btn" id="btn-reset-room">ルーム初期化</button>
+      <button type="button" class="btn btn-danger" id="btn-quit-app">アプリを終了する</button>
+    </div>
+  </div>
+</div>
+
+<!-- 戦術カード対象選択モーダル -->
+<div class="modal-backdrop" id="action-modal">
+  <div class="modal-card">
+    <h3 id="modal-title" style="color:var(--gold); margin-bottom:8px;">戦術効果</h3>
+    <p id="modal-desc" style="font-size:0.85rem; margin-bottom:14px; color:var(--text-muted);"></p>
+    <div id="modal-actions" style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;"></div>
+  </div>
+</div>
+
+<!-- ルール・カード一覧モーダル -->
+<div class="modal-backdrop" id="guide-modal">
+  <div class="guide-card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <h3 style="color:var(--gold); font-size:1.2rem; letter-spacing:1px;">BATTLE LINE ルール ＆ カード効果</h3>
+      <button type="button" class="btn btn-gold" id="btn-close-guide" style="padding:6px 14px;">閉じる</button>
+    </div>
+
+    <div class="guide-section">
+      <h4>1. 勝利条件と基本の進行</h4>
+      <p style="font-size:0.82rem; color:var(--text-main); line-height:1.55;">
+        ・中央の9個のフラッグのうち、<strong>「隣り合う3個のフラッグを連続して獲得」</strong>または<strong>「合計5個のフラッグを獲得」</strong>したプレイヤーの勝利です。<br>
+        ・手番では<strong>①手札からカードを1枚プレイ</strong>し、その後<strong>②部隊山札または戦術山札から1枚引いて手札を7枚</strong>にします。<br>
+        ・<strong>フラッグ獲得（自動 / 手動宣言）</strong>：自動モードでは両側に3枚（泥沼時は4枚）揃った瞬間に即判定します。手動宣言モードでは、相手が未公開カードからどんな役を作っても自分の役に勝てないと確定した時点で、自分の手番にフラッグをクリックして獲得できます（獲得可能なフラッグは緑色に光ります）。
+      </p>
+    </div>
+
+    <div class="guide-section">
+      <h4>2. 役（フォーメーション）の強さ順（上から強い順）</h4>
+      <ul class="rank-list">
+        <li><span><strong>① ウェッジ</strong>（同色 ＋ 連番）</span><span style="color:var(--gold);">例：赤5・赤6・赤7</span></li>
+        <li><span><strong>② ファランクス</strong>（同じ数字3枚）</span><span style="color:var(--gold);">例：赤8・青8・緑8</span></li>
+        <li><span><strong>③ バタリオン</strong>（同じ色3枚）</span><span style="color:var(--gold);">例：青2・青5・青9</span></li>
+        <li><span><strong>④ スカーミッシュ</strong>（色バラバラ ＋ 連番）</span><span style="color:var(--gold);">例：赤4・黄5・緑6</span></li>
+        <li><span><strong>⑤ ホスト</strong>（役なし・合計値勝負）</span><span style="color:var(--gold);">例：赤10・青9・緑3</span></li>
+      </ul>
+      <p style="font-size:0.75rem; color:var(--text-muted); margin-top:6px;">
+        ※同じ役同士の場合は<strong>数字の合計が大きい方</strong>が勝ち、合計も同じ場合は<strong>先に必要枚数を揃えた方</strong>が勝ちます。
+      </p>
+    </div>
+
+    <div class="guide-section" style="margin-bottom:0;">
+      <h4>3. 戦術カード一覧（全10種）</h4>
+      <p style="font-size:0.75rem; color:var(--text-muted); margin-bottom:8px;">
+        ※戦術カードは<strong>「相手が使用した枚数＋1枚」まで</strong>しか使用できません（相手が0枚なら自分は1枚まで）。
+      </p>
+      <div class="tactic-grid" id="guide-tactics-list"></div>
+    </div>
+  </div>
+</div>
+
+<header>
+  <div style="display:flex; align-items:center; gap:8px;">
+    <span class="brand-title">BATTLE LINE</span>
+    <span class="badge" id="score-badge">獲得フラッグ: 0 - 0</span>
+    <span class="badge" id="mode-badge" style="color:#5eead4;">フラッグ: 自動</span>
+  </div>
+  <div class="turn-banner turn-opp" id="turn-banner">待機中...</div>
+  <div style="display:flex; gap:6px;">
+    <button type="button" class="btn btn-info" id="btn-header-guide" style="padding:4px 10px; font-size:0.75rem;">ルール・カード</button>
+    <button type="button" class="btn btn-danger" id="btn-header-reset" style="padding:4px 10px; font-size:0.75rem;">対戦リセット</button>
+  </div>
+</header>
+
+<main>
+  <div class="opp-bar">
+    <div>相手陣営: <strong id="opp-name" style="color:var(--gold-bright);">対戦相手</strong></div>
+    <div class="mini-backs" id="opp-hand-backs"></div>
+    <div>戦術使用済: <strong id="opp-tactics-used">0</strong></div>
+  </div>
+
+  <div class="status-msg" id="status-msg">着席を待っています...</div>
+
+  <div class="battlefield-arena">
+    <div class="battlefield-inner">
+      <div class="flags-grid" id="flags-grid"></div>
+    </div>
+  </div>
+
+  <div class="bottom-dock">
+    <div style="font-size:0.78rem; color:var(--text-muted); min-width:92px;">
+      <div>自陣営:<br><strong id="my-name" style="color:var(--text-main); font-size:0.86rem;">ゲスト</strong></div>
+      <div style="margin-top:4px;">戦術使用: <strong id="my-tactics-used" style="color:var(--gold-bright);">0</strong></div>
+    </div>
+
+    <div class="hand-cards" id="my-hand"></div>
+
+    <div class="decks-area">
+      <button type="button" class="deck-btn" id="btn-draw-troop" disabled>
+        <span style="color:var(--gold-bright); font-size:0.72rem;">⚔ 部隊山札</span>
+        <span id="troop-count" style="font-family:'Georgia',serif; font-size:1.35rem; color:#fff;">60</span>
+      </button>
+      <button type="button" class="deck-btn" id="btn-draw-tactic" disabled>
+        <span style="color:#99f6e4; font-size:0.72rem;">✦ 戦術山札</span>
+        <span id="tactic-count" style="font-family:'Georgia',serif; font-size:1.35rem; color:#5eead4;">10</span>
+      </button>
+    </div>
+  </div>
+</main>
+
+<script>
+(function() {
+  const DISCORD_CLIENT_ID = "1577217844297470063";
+
+  let discordSdkInstance = null;
+  let currentUser = {
+    id: "player_" + Math.random().toString(36).slice(2, 9),
+    username: "ゲスト_" + Math.floor(100 + Math.random() * 900)
+  };
+  let roomId = "battle_line_public_1";
+
+  let onlineState = null;
+  let cpuState = null;
+  let isCpuMode = false;
+  let selectedCardIdx = null;
+  let pendingStep = null;
+  let isWriting = false;
+
+  async function apiGetRoom() {
+    const res = await fetch(`/api/room?room=${encodeURIComponent(roomId)}&_t=${Date.now()}`);
+    const json = await res.json();
+    if (!res.ok) throw new Error(json.error || `HTTP ${res.status}`);
+    return json.data;
+  }
+
+  async function apiSaveRoom(state) {
+    const res = await fetch(`/api/room?room=${encodeURIComponent(roomId)}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ state }),
+    });
+    const json = await res.json();
+    if (!res.ok) throw new Error(json.error || `HTTP ${res.status}`);
+    return json.data;
+  }
+
+  function activeState() {
+    return isCpuMode ? cpuState : onlineState;
+  }
+
+  function getMySeat() {
+    const st = activeState();
+    if (!st) return -1;
+    if (st.seats[0]?.id === currentUser.id) return 0;
+    if (st.seats[1]?.id === currentUser.id) return 1;
+    return -1;
+  }
+
+  function showError(msg) {
+    const box = document.getElementById("error-box");
+    box.style.display = "block";
+    box.textContent = msg;
+  }
+
+  function clearError() {
+    const box = document.getElementById("error-box");
+    box.style.display = "none";
+  }
+
+  const COLORS = ["red", "blue", "green", "yellow", "purple", "orange"];
+  const COLOR_LABELS = { red:"赤", blue:"青", green:"緑", yellow:"黄", purple:"紫", orange:"橙" };
+  const COLOR_ICONS = { red:"🔥", blue:"💧", green:"🌿", yellow:"⚡", purple:"🔮", orange:"☀️" };
+  const CAT_LABELS = { morale:"士気高揚", env:"環境", guile:"謀略" };
+  const TACTICS_DEF = [
+    { id: "alexander", name: "アレキサンダー", cat: "morale", icon: "👑", short: "任意色 1〜10", desc: "任意の色・数値1〜10のワイルドカードとして配置（1人1枚まで）" },
+    { id: "darius", name: "ダリウス", cat: "morale", icon: "👑", short: "任意色 1〜10", desc: "任意の色・数値1〜10のワイルドカードとして配置（1人1枚まで）" },
+    { id: "companion", name: "援軍騎兵", cat: "morale", icon: "🐎", short: "任意色 数値8", desc: "任意の色・数値8の部隊カードとして配置" },
+    { id: "shield", name: "盾", cat: "morale", icon: "🛡️", short: "任意色 1〜3", desc: "任意の色・数値1〜3の部隊カードとして配置" },
+    { id: "fog", name: "霧", cat: "env", icon: "🌫️", short: "役無効・合計戦", desc: "このフラッグは役を無効化し、数字の合計値のみで勝負する" },
+    { id: "mud", name: "泥沼", cat: "env", icon: "🌊", short: "必要枚数 4枚", desc: "このフラッグの完成に必要な枚数を3枚から4枚に変更する" },
+    { id: "scout", name: "偵察", cat: "guile", icon: "🔭", short: "3枚引き2枚戻す", desc: "山札（部隊/戦術）から計3枚引き、手札から2枚を選んで山札の上に戻す" },
+    { id: "redeploy", name: "再配置", cat: "guile", icon: "🧭", short: "自陣カード移動", desc: "自陣の未決着フラッグにあるカード1枚を別の未決着フラッグへ移動する" },
+    { id: "deserter", name: "脱走", cat: "guile", icon: "💀", short: "相手カード破棄", desc: "相手陣の未決着フラッグにあるカード1枚をゲームから破棄する" },
+    { id: "traitor", name: "裏切り", cat: "guile", icon: "🗡️", short: "相手部隊を奪取", desc: "相手陣の未決着フラッグにある部隊カード1枚を奪い、自陣のフラッグへ配置する" }
+  ];
+
+  function initGuideModal() {
+    const listEl = document.getElementById("guide-tactics-list");
+    listEl.innerHTML = "";
+    TACTICS_DEF.forEach(t => {
+      const div = document.createElement("div");
+      div.className = "tactic-item";
+      div.innerHTML = `<strong>${t.icon} ${t.name}<span class="tactic-cat">[${CAT_LABELS[t.cat]}]</span></strong><span>${t.desc}</span>`;
+      listEl.appendChild(div);
+    });
+
+    const modal = document.getElementById("guide-modal");
+    document.getElementById("btn-lobby-guide").addEventListener("click", () => modal.classList.add("open"));
+    document.getElementById("btn-header-guide").addEventListener("click", () => modal.classList.add("open"));
+    document.getElementById("btn-close-guide").addEventListener("click", () => modal.classList.remove("open"));
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) modal.classList.remove("open");
+    });
+  }
+
+  function shuffle(arr) {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function createInitialState(useTactics = true, autoFlag = true) {
+    let troopDeck = [];
+    for (const c of COLORS) {
+      for (let v = 1; v <= 10; v++) {
+        troopDeck.push({ uid: `${c}_${v}`, type: "troop", color: c, value: v });
+      }
+    }
+    troopDeck = shuffle(troopDeck);
+
+    let tacticDeck = useTactics
+      ? shuffle(TACTICS_DEF.map(t => ({ uid: `tac_${t.id}`, type: "tactic", ...t })))
+      : [];
+
+    const flags = Array.from({ length: 9 }, (_, i) => ({
+      index: i,
+      owner: null,
+      env: [],
+      slots: [[], []],
+      firstCompletedBy: null
+    }));
+
+    return {
+      status: "waiting",
+      useTactics,
+      autoFlag,
+      seats: [null, null],
+      turn: 0,
+      phase: "play",
+      scoutDrawLeft: 0,
+      scoutReturnLeft: 0,
+      troopDeck,
+      tacticDeck,
+      hands: [[], []],
+      tacticsPlayed: [0, 0],
+      flags,
+      winner: null,
+      lastLog: "プレイヤーの着席を待っています"
+    };
+  }
+
+  function normalizeState(raw) {
+    if (!raw) return createInitialState(true, true);
+    raw.useTactics = raw.useTactics !== false;
+    raw.autoFlag = raw.autoFlag !== false;
+    raw.seats = [raw.seats?.[0] || null, raw.seats?.[1] || null];
+    raw.troopDeck = raw.troopDeck || [];
+    raw.tacticDeck = raw.tacticDeck || [];
+    raw.hands = [raw.hands?.[0] || [], raw.hands?.[1] || []];
+    raw.tacticsPlayed = raw.tacticsPlayed || [0, 0];
+    raw.flags = (raw.flags || []).map((f, i) => ({
+      index: i,
+      owner: f?.owner ?? null,
+      env: f?.env || [],
+      slots: [f?.slots?.[0] || [], f?.slots?.[1] || []],
+      firstCompletedBy: f?.firstCompletedBy ?? null
+    }));
+    return raw;
+  }
+
+  async function syncLobbyOptions() {
+    if (isCpuMode) return;
+    const useTactics = document.getElementById("opt-tactics").checked;
+    const autoFlag = document.getElementById("opt-auto-flag").checked;
+    const noteEl = document.getElementById("option-sync-note");
+    noteEl.textContent = "設定を同期中...";
+    isWriting = true;
+
+    try {
+      const latest = await apiGetRoom();
+      const st = normalizeState(latest);
+      if (st.status === "waiting") {
+        st.useTactics = useTactics;
+        st.autoFlag = autoFlag;
+        const saved = await apiSaveRoom(st);
+        onlineState = normalizeState(saved);
+        renderAll();
+      }
+      noteEl.textContent = "※設定変更は自動で相手にも同期されます";
+    } catch (err) {
+      noteEl.textContent = "設定同期エラー: " + err.message;
+    } finally {
+      isWriting = false;
+    }
+  }
+
+  function quitApplication() {
+    if (discordSdkInstance) {
+      try {
+        discordSdkInstance.close(1000, "User exited");
+        return;
+      } catch (e) {}
+    }
+    window.close();
+    document.getElementById("lobby-screen").innerHTML = `
+      <div class="lobby-box">
+        <div class="lobby-title">BATTLE LINE</div>
+        <p style="margin:16px 0; color:var(--text-muted);">アプリを終了しました。この画面（またはDiscordのアクティビティ枠）を閉じてください。</p>
+      </div>
+    `;
+  }
+
+  function evaluateFormation(cards, isFog) {
+    const req = cards.length;
+    if (isFog) {
+      const sum = cards.reduce((acc, c) => {
+        if (c.type === "troop") return acc + c.value;
+        if (c.id === "alexander" || c.id === "darius") return acc + 10;
+        if (c.id === "companion") return acc + 8;
+        if (c.id === "shield") return acc + 3;
+        return acc;
+      }, 0);
+      return { rank: 1, sum };
+    }
+
+    const candidates = cards.map(c => {
+      if (c.type === "troop") return [{ color: c.color, value: c.value }];
+      const vals = (c.id === "alexander" || c.id === "darius") ? [1,2,3,4,5,6,7,8,9,10]
+                 : (c.id === "companion") ? [8] : [1,2,3];
+      const list = [];
+      for (const col of COLORS) for (const v of vals) list.push({ color: col, value: v });
+      return list;
+    });
+
+    let best = { rank: 0, sum: 0 };
+    function dfs(idx, chosen) {
+      if (idx === req) {
+        const res = scoreConcrete(chosen);
+        if (res.rank > best.rank || (res.rank === best.rank && res.sum > best.sum)) {
+          best = res;
+        }
+        return;
+      }
+      for (const opt of candidates[idx]) {
+        chosen.push(opt);
+        dfs(idx + 1, chosen);
+        chosen.pop();
+      }
+    }
+    dfs(0, []);
+    return best;
+  }
+
+  function scoreConcrete(cards) {
+    const sum = cards.reduce((a, b) => a + b.value, 0);
+    const sameColor = cards.every(c => c.color === cards[0].color);
+    const sorted = [...cards].map(c => c.value).sort((a, b) => a - b);
+    const isStraight = sorted.every((v, i) => i === 0 || v === sorted[i - 1] + 1);
+    const isThreeKind = cards.every(c => c.value === cards[0].value);
+
+    if (sameColor && isStraight) return { rank: 5, sum };
+    if (isThreeKind) return { rank: 4, sum };
+    if (sameColor) return { rank: 3, sum };
+    if (isStraight) return { rank: 2, sum };
+    return { rank: 1, sum };
+  }
+
+  function canClaimFlag(st, flagIdx, claimantSeat) {
+    const f = st.flags[flagIdx];
+    if (!f || f.owner !== null) return false;
+    const req = f.env.includes("mud") ? 4 : 3;
+    const myCards = f.slots[claimantSeat];
+    if (myCards.length < req) return false;
+
+    const oppSeat = 1 - claimantSeat;
+    const oppCards = f.slots[oppSeat];
+    const isFog = f.env.includes("fog");
+    const myScore = evaluateFormation(myCards, isFog);
+
+    if (oppCards.length >= req) {
+      const oppScore = evaluateFormation(oppCards, isFog);
+      if (myScore.rank > oppScore.rank) return true;
+      if (myScore.rank === oppScore.rank && myScore.sum > oppScore.sum) return true;
+      if (myScore.rank === oppScore.rank && myScore.sum === oppScore.sum && f.firstCompletedBy === claimantSeat) return true;
+      return false;
+    }
+
+    const playedTroopUids = new Set();
+    st.flags.forEach(fl => {
+      fl.slots[0].forEach(c => { if (c.type === "troop") playedTroopUids.add(c.uid); });
+      fl.slots[1].forEach(c => { if (c.type === "troop") playedTroopUids.add(c.uid); });
+    });
+
+    const unseenTroops = [];
+    for (const c of COLORS) {
+      for (let v = 1; v <= 10; v++) {
+        const uid = `${c}_${v}`;
+        if (!playedTroopUids.has(uid)) {
+          unseenTroops.push({ type: "troop", color: c, value: v });
+        }
+      }
+    }
+
+    const needed = req - oppCards.length;
+    let oppCanBeat = false;
+
+    function searchOppBest(startIdx, picked) {
+      if (oppCanBeat) return;
+      if (picked.length === needed) {
+        const fullOpp = [...oppCards, ...picked];
+        const oppScore = evaluateFormation(fullOpp, isFog);
+        if (oppScore.rank > myScore.rank || (oppScore.rank === myScore.rank && oppScore.sum > myScore.sum)) {
+          oppCanBeat = true;
+        }
+        return;
+      }
+      for (let i = startIdx; i <= unseenTroops.length - (needed - picked.length); i++) {
+        picked.push(unseenTroops[i]);
+        searchOppBest(i + 1, picked);
+        picked.pop();
+        if (oppCanBeat) return;
+      }
+    }
+
+    searchOppBest(0, []);
+    return !oppCanBeat;
+  }
+
+  function checkVictoryCondition(st) {
+    for (const p of [0, 1]) {
+      const wonCount = st.flags.filter(f => f.owner === p).length;
+      let adjacent3 = false;
+      for (let i = 0; i <= 6; i++) {
+        if (st.flags[i].owner === p && st.flags[i+1].owner === p && st.flags[i+2].owner === p) {
+          adjacent3 = true;
+        }
+      }
+      if (wonCount >= 5 || adjacent3) {
+        st.status = "finished";
+        st.winner = p;
+        st.lastLog = `🏆 ${st.seats[p]?.name} の勝利！`;
+        return true;
+      }
+    }
+    return false;
+  }
+
+  async function claimFlagManually(flagIdx) {
+    const st0 = activeState();
+    if (!isMyTurn() || st0.autoFlag) return;
+    const mySeat = getMySeat();
+    const flag = st0.flags[flagIdx];
+    const req = flag.env.includes("mud") ? 4 : 3;
+
+    if (flag.owner !== null) return;
+    if (flag.slots[mySeat].length < req) {
+      alert(`フラッグ ${flagIdx + 1} を獲得するには、まず自陣にカードを${req}枚配置してください。`);
+      return;
+    }
+    if (!canClaimFlag(st0, flagIdx, mySeat)) {
+      alert(`フラッグ ${flagIdx + 1} はまだ相手が逆転できるカードが残っているため獲得できません！`);
+      return;
+    }
+
+    const st = JSON.parse(JSON.stringify(st0));
+    st.flags[flagIdx].owner = mySeat;
+    st.lastLog = `🚩 ${currentUser.username} がフラッグ ${flagIdx + 1} の獲得を宣言しました！`;
+    checkVictoryCondition(st);
+    await commitState(st);
+  }
+
+  function startCpuMatch() {
+    clearError();
+    isCpuMode = true;
+    selectedCardIdx = null;
+    pendingStep = null;
+
+    const useTactics = document.getElementById("opt-tactics").checked;
+    const autoFlag = document.getElementById("opt-auto-flag").checked;
+    const fresh = createInitialState(useTactics, autoFlag);
+    const humanFirst = Math.random() < 0.5;
+
+    const humanSeat = { id: currentUser.id, name: currentUser.username };
+    const botSeat = { id: "cpu_bot", name: "CPU (AI)" };
+
+    fresh.seats = humanFirst ? [humanSeat, botSeat] : [botSeat, humanSeat];
+    fresh.status = "playing";
+    fresh.turn = 0;
+    fresh.hands[0] = fresh.troopDeck.splice(0, 7);
+    fresh.hands[1] = fresh.troopDeck.splice(0, 7);
+    fresh.lastLog = humanFirst
+      ? "コイントス結果：あなたが【先攻】です！カードを選んで配置してください"
+      : "コイントス結果：CPUが【先攻】です！CPUの行動を待っています...";
+
+    cpuState = normalizeState(fresh);
+    renderAll();
+
+    if (!humanFirst) {
+      setTimeout(runCpuTurn, 750);
+    }
+  }
+
+  async function commitState(st) {
+    if (isCpuMode) {
+      cpuState = normalizeState(st);
+      renderAll();
+      const cpuSeatIdx = cpuState.seats.findIndex(s => s?.id === "cpu_bot");
+      if (cpuState.status === "playing" && cpuState.turn === cpuSeatIdx) {
+        setTimeout(runCpuTurn, 650);
+      }
+    } else {
+      isWriting = true;
+      try {
+        const saved = await apiSaveRoom(st);
+        onlineState = normalizeState(saved);
+        renderAll();
+      } catch (err) {
+        showError("送信エラー: " + err.message);
+      } finally {
+        isWriting = false;
+      }
+    }
+  }
+
+  function runCpuTurn() {
+    if (!isCpuMode || !cpuState || cpuState.status !== "playing") return;
+    const cpuIdx = cpuState.seats.findIndex(s => s?.id === "cpu_bot");
+    const humanIdx = 1 - cpuIdx;
+    if (cpuIdx === -1 || cpuState.turn !== cpuIdx) return;
+
+    const st = JSON.parse(JSON.stringify(cpuState));
+
+    if (!st.autoFlag) {
+      for (let i = 0; i < 9; i++) {
+        if (canClaimFlag(st, i, cpuIdx)) {
+          st.flags[i].owner = cpuIdx;
+          st.lastLog = `🚩 CPUがフラッグ ${i + 1} の獲得を宣言！`;
+          if (checkVictoryCondition(st)) {
+            cpuState = normalizeState(st);
+            renderAll();
+            return;
+          }
+        }
+      }
+    }
+
+    const cpuHand = st.hands[cpuIdx];
+    let bestMove = null;
+    let bestScore = -999;
+
+    cpuHand.forEach((card, cIdx) => {
+      if (card.type === "tactic" && card.cat !== "morale") return;
+      if (card.type === "tactic" && st.tacticsPlayed[cpuIdx] > st.tacticsPlayed[humanIdx]) return;
+      if (card.id === "alexander" || card.id === "darius") {
+        const hasLeader = st.flags.some(f => f.slots[cpuIdx].some(c => c.id === "alexander" || c.id === "darius"));
+        if (hasLeader) return;
+      }
+
+      st.flags.forEach((flag, fIdx) => {
+        if (flag.owner !== null) return;
+        const maxSlots = flag.env.includes("mud") ? 4 : 3;
+        if (flag.slots[cpuIdx].length >= maxSlots) return;
+
+        const testSlots = [...flag.slots[cpuIdx], card];
+        const evalRes = evaluateFormation(testSlots, flag.env.includes("fog"));
+        let score = evalRes.rank * 25 + evalRes.sum + (flag.slots[cpuIdx].length * 8);
+        if (flag.slots[humanIdx].length > 0) score += 5;
+
+        if (score > bestScore) {
+          bestScore = score;
+          bestMove = { cIdx, fIdx };
+        }
+      });
+    });
+
+    if (bestMove) {
+      const [played] = cpuHand.splice(bestMove.cIdx, 1);
+      const targetFlag = st.flags[bestMove.fIdx];
+      targetFlag.slots[cpuIdx].push(played);
+      if (played.type === "tactic") st.tacticsPlayed[cpuIdx]++;
+      const maxSlots = targetFlag.env.includes("mud") ? 4 : 3;
+      if (targetFlag.slots[cpuIdx].length === maxSlots && targetFlag.firstCompletedBy === null) {
+        targetFlag.firstCompletedBy = cpuIdx;
+      }
+      resolveFlagsAndAdvance(st, `CPUがフラッグ${bestMove.fIdx + 1}にカードを配置`, cpuIdx);
+    } else if (cpuHand.length > 0) {
+      const [discarded] = cpuHand.splice(0, 1);
+      if (discarded.type === "tactic") st.tacticsPlayed[cpuIdx]++;
+      resolveFlagsAndAdvance(st, `CPUが【${discarded.name}】を消費`, cpuIdx);
+    }
+
+    if (!st.autoFlag && st.status === "playing") {
+      for (let i = 0; i < 9; i++) {
+        if (canClaimFlag(st, i, cpuIdx)) {
+          st.flags[i].owner = cpuIdx;
+          st.lastLog = `🚩 CPUがフラッグ ${i + 1} の獲得を宣言！`;
+          if (checkVictoryCondition(st)) {
+            cpuState = normalizeState(st);
+            renderAll();
+            return;
+          }
+        }
+      }
+    }
+
+    if (st.status === "playing" && st.phase === "draw") {
+      if (st.troopDeck.length > 0) st.hands[cpuIdx].push(st.troopDeck.shift());
+      else if (st.tacticDeck.length > 0) st.hands[cpuIdx].push(st.tacticDeck.shift());
+      st.phase = "play";
+      st.turn = humanIdx;
+      st.lastLog = `${st.lastLog} → あなたのターンです`;
+    }
+
+    cpuState = normalizeState(st);
+    renderAll();
+  }
+
+  async function sitDown(seatIdx) {
+    clearError();
+    const btn0 = document.getElementById("btn-sit-0");
+    const btn1 = document.getElementById("btn-sit-1");
+    btn0.disabled = true;
+    btn1.disabled = true;
+    document.getElementById(`btn-sit-${seatIdx}`).textContent = "着席処理中...";
+    isWriting = true;
+
+    try {
+      isCpuMode = false;
+      const latestRaw = await apiGetRoom();
+      const st = normalizeState(latestRaw);
+
+      if (st.seats[seatIdx] && st.seats[seatIdx].id !== currentUser.id) {
+        showError("その枠はすでに他のプレイヤーが着席しています。空いている枠を選んでください。");
+        return;
+      }
+
+      const other = 1 - seatIdx;
+      if (st.seats[other]?.id === currentUser.id) st.seats[other] = null;
+
+      st.seats[seatIdx] = { id: currentUser.id, name: currentUser.username };
+      st.useTactics = document.getElementById("opt-tactics").checked;
+      st.autoFlag = document.getElementById("opt-auto-flag").checked;
+
+      let nextState;
+      if (st.seats[0] && st.seats[1] && st.status === "waiting") {
+        const fresh = createInitialState(st.useTactics, st.autoFlag);
+        const swapOrder = Math.random() < 0.5;
+        fresh.seats = swapOrder ? [st.seats[1], st.seats[0]] : [st.seats[0], st.seats[1]];
+        fresh.status = "playing";
+        fresh.turn = 0;
+        fresh.hands[0] = fresh.troopDeck.splice(0, 7);
+        fresh.hands[1] = fresh.troopDeck.splice(0, 7);
+        const modeTxt = fresh.autoFlag ? "自動獲得" : "手動獲得宣言";
+        fresh.lastLog = `🎲 先攻【${fresh.seats[0].name}】 vs 後攻【${fresh.seats[1].name}】（フラッグ: ${modeTxt}）`;
+        nextState = fresh;
+      } else {
+        st.lastLog = `${currentUser.username} が着席しました。もう1人の着席を待っています...`;
+        nextState = st;
+      }
+
+      const saved = await apiSaveRoom(nextState);
+      onlineState = normalizeState(saved);
+    } catch (err) {
+      showError("着席エラー: " + err.message);
+    } finally {
+      isWriting = false;
+      btn0.disabled = false;
+      btn1.disabled = false;
+      renderAll();
+    }
+  }
+
+  async function resetGameCompletely() {
+    clearError();
+    selectedCardIdx = null;
+    pendingStep = null;
+
+    const wasCpu = isCpuMode;
+    isCpuMode = false;
+    cpuState = null;
+    document.getElementById("lobby-screen").style.display = "flex";
+
+    isWriting = true;
+    const resetBtns = [
+      document.getElementById("btn-reset-room"),
+      document.getElementById("btn-header-reset")
+    ];
+    resetBtns.forEach(b => { if (b) b.disabled = true; });
+
+    const useTactics = document.getElementById("opt-tactics").checked;
+    const autoFlag = document.getElementById("opt-auto-flag").checked;
+    const fresh = createInitialState(useTactics, autoFlag);
+    fresh.lastLog = "対戦がリセットされました。再度着席またはCPU対戦を選んでください";
+
+    onlineState = normalizeState(fresh);
+    renderAll();
+
+    try {
+      const saved = await apiSaveRoom(fresh);
+      onlineState = normalizeState(saved);
+      renderAll();
+    } catch (err) {
+      if (!wasCpu) showError("サーバー初期化エラー: " + err.message);
+    } finally {
+      isWriting = false;
+      resetBtns.forEach(b => { if (b) b.disabled = false; });
+    }
+  }
+
+  function selectHandCard(idx) {
+    const st = activeState();
+    if (!isMyTurn() || st.phase !== "play") return;
+    selectedCardIdx = (selectedCardIdx === idx) ? null : idx;
+    pendingStep = null;
+    renderAll();
+  }
+
+  async function onClickFlag(flagIdx) {
+    if (!isMyTurn()) return;
+    const mySeat = getMySeat();
+    const st0 = activeState();
+
+    if (!st0.autoFlag && selectedCardIdx === null && !pendingStep) {
+      await claimFlagManually(flagIdx);
+      return;
+    }
+
+    const st = JSON.parse(JSON.stringify(st0));
+    const flag = st.flags[flagIdx];
+
+    if (pendingStep) {
+      await handlePendingFlagClick(st, flagIdx, mySeat);
+      return;
+    }
+
+    if (st.phase !== "play" || selectedCardIdx === null) return;
+    const hand = st.hands[mySeat];
+    const card = hand[selectedCardIdx];
+    const oppSeat = 1 - mySeat;
+
+    if (card.type === "tactic" && st.tacticsPlayed[mySeat] > st.tacticsPlayed[oppSeat]) {
+      alert("相手より多く戦術カードを使うことはできません！");
+      return;
+    }
+
+    if (card.type === "troop" || card.cat === "morale") {
+      if (flag.owner !== null) return alert("すでに決着済みのフラッグです");
+      const maxSlots = flag.env.includes("mud") ? 4 : 3;
+      if (flag.slots[mySeat].length >= maxSlots) return alert("このフラッグは満員です");
+
+      if (card.id === "alexander" || card.id === "darius") {
+        const hasLeader = st.flags.some(f => f.slots[mySeat].some(c => c.id === "alexander" || c.id === "darius"));
+        if (hasLeader) return alert("リーダーは1人1枚までしか配置できません");
+      }
+
+      hand.splice(selectedCardIdx, 1);
+      flag.slots[mySeat].push(card);
+      if (card.type === "tactic") st.tacticsPlayed[mySeat]++;
+
+      if (flag.slots[mySeat].length === maxSlots && flag.firstCompletedBy === null) {
+        flag.firstCompletedBy = mySeat;
+      }
+
+      selectedCardIdx = null;
+      resolveFlagsAndAdvance(st, `${currentUser.username} がフラッグ${flagIdx + 1}にカードを配置`, mySeat);
+      await commitState(st);
+      return;
+    }
+
+    if (card.cat === "env") {
+      if (flag.owner !== null) return alert("決着済みのフラッグには使えません");
+      if (flag.env.includes(card.id)) return alert("すでに同じ環境効果が適用されています");
+      hand.splice(selectedCardIdx, 1);
+      flag.env.push(card.id);
+      st.tacticsPlayed[mySeat]++;
+      selectedCardIdx = null;
+      resolveFlagsAndAdvance(st, `${currentUser.username} がフラッグ${flagIdx + 1}に【${card.name}】を発動！`, mySeat);
+      await commitState(st);
+      return;
+    }
+
+    if (card.id === "deserter" || card.id === "traitor" || card.id === "redeploy") {
+      if (flag.owner !== null) return alert("決着済みのフラッグは対象にできません");
+      const targetSide = (card.id === "redeploy") ? mySeat : oppSeat;
+      const targetCards = flag.slots[targetSide];
+      const validCards = (card.id === "traitor")
+        ? targetCards.filter(c => c.type === "troop")
+        : targetCards;
+
+      if (validCards.length === 0) return alert("対象にできるカードがありません");
+      openTargetCardModal(card, flagIdx, validCards, mySeat);
+    }
+  }
+
+  function openTargetCardModal(tacticCard, flagIdx, targetCards, mySeat) {
+    const modal = document.getElementById("action-modal");
+    document.getElementById("modal-title").textContent = `${tacticCard.name} の対象を選択`;
+    document.getElementById("modal-desc").textContent = `フラッグ ${flagIdx + 1} のどのカードを選びますか？`;
+    const actions = document.getElementById("modal-actions");
+    actions.innerHTML = "";
+
+    targetCards.forEach((tc) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn btn-gold";
+      btn.textContent = tc.type === "troop" ? `${COLOR_LABELS[tc.color]} ${tc.value}` : tc.name;
+      btn.onclick = async () => {
+        modal.classList.remove("open");
+        const st = JSON.parse(JSON.stringify(activeState()));
+        const flag = st.flags[flagIdx];
+        const side = (tacticCard.id === "redeploy") ? mySeat : (1 - mySeat);
+        const pos = flag.slots[side].findIndex(c => c.uid === tc.uid);
+        const [removed] = flag.slots[side].splice(pos, 1);
+
+        st.hands[mySeat].splice(selectedCardIdx, 1);
+        st.tacticsPlayed[mySeat]++;
+        selectedCardIdx = null;
+
+        if (tacticCard.id === "deserter") {
+          resolveFlagsAndAdvance(st, `${currentUser.username} の【脱走】で相手カードを破棄！`, mySeat);
+          await commitState(st);
+        } else {
+          pendingStep = { type: tacticCard.id, card: removed };
+          st.lastLog = `${removed.type === "troop" ? COLOR_LABELS[removed.color] + removed.value : removed.name} の移動先フラッグをクリックしてください`;
+          if (isCpuMode) cpuState = st; else onlineState = st;
+          renderAll();
+        }
+      };
+      actions.appendChild(btn);
+    });
+
+    const cancel = document.createElement("button");
+    cancel.type = "button";
+    cancel.className = "btn";
+    cancel.textContent = "キャンセル";
+    cancel.onclick = () => modal.classList.remove("open");
+    actions.appendChild(cancel);
+
+    modal.classList.add("open");
+  }
+
+  async function handlePendingFlagClick(st, destFlagIdx, mySeat) {
+    const destFlag = st.flags[destFlagIdx];
+    if (destFlag.owner !== null) return alert("決着済みフラッグには置けません");
+    const maxSlots = destFlag.env.includes("mud") ? 4 : 3;
+    if (destFlag.slots[mySeat].length >= maxSlots) return alert("そのフラッグは満員です");
+
+    destFlag.slots[mySeat].push(pendingStep.card);
+    if (destFlag.slots[mySeat].length === maxSlots && destFlag.firstCompletedBy === null) {
+      destFlag.firstCompletedBy = mySeat;
+    }
+    const actionName = pendingStep.type === "traitor" ? "裏切り" : "再配置";
+    pendingStep = null;
+
+    resolveFlagsAndAdvance(st, `${currentUser.username} が【${actionName}】でフラッグ${destFlagIdx + 1}へ移動！`, mySeat);
+    await commitState(st);
+  }
+
+  async function triggerScout() {
+    const st0 = activeState();
+    const mySeat = getMySeat();
+    if (!isMyTurn() || st0.phase !== "play" || selectedCardIdx === null) return;
+    const st = JSON.parse(JSON.stringify(st0));
+    const card = st.hands[mySeat][selectedCardIdx];
+    if (card.id !== "scout") return;
+
+    st.hands[mySeat].splice(selectedCardIdx, 1);
+    st.tacticsPlayed[mySeat]++;
+    selectedCardIdx = null;
+    st.phase = "scout_draw";
+    st.scoutDrawLeft = 3;
+    st.lastLog = `${currentUser.username} が【偵察】を発動！山札から3枚引いてください`;
+    await commitState(st);
+  }
+
+  async function drawCard(deckType) {
+    if (!isMyTurn()) return;
+    const mySeat = getMySeat();
+    const st = JSON.parse(JSON.stringify(activeState()));
+    const deck = deckType === "troop" ? st.troopDeck : st.tacticDeck;
+    if (deck.length === 0) return;
+
+    const drawn = deck.shift();
+    st.hands[mySeat].push(drawn);
+
+    if (st.phase === "scout_draw") {
+      st.scoutDrawLeft--;
+      if (st.scoutDrawLeft <= 0 || (st.troopDeck.length === 0 && st.tacticDeck.length === 0)) {
+        st.phase = "scout_return";
+        st.scoutReturnLeft = 2;
+        st.lastLog = "手札から山札の上に戻すカードを2枚選んでください";
+      }
+      await commitState(st);
+      return;
+    }
+
+    if (st.phase === "draw") {
+      st.phase = "play";
+      st.turn = 1 - mySeat;
+      st.lastLog = `${st.seats[st.turn]?.name || "相手"} のターンです`;
+      await commitState(st);
+    }
+  }
+
+  async function returnCardForScout(idx) {
+    const st0 = activeState();
+    if (!isMyTurn() || st0.phase !== "scout_return") return;
+    const mySeat = getMySeat();
+    const st = JSON.parse(JSON.stringify(st0));
+    const [ret] = st.hands[mySeat].splice(idx, 1);
+    if (ret.type === "troop") st.troopDeck.unshift(ret);
+    else st.tacticDeck.unshift(ret);
+
+    st.scoutReturnLeft--;
+    if (st.scoutReturnLeft <= 0) {
+      st.phase = "play";
+      st.turn = 1 - mySeat;
+      st.lastLog = `${st.seats[st.turn]?.name || "相手"} のターンです`;
+    }
+    await commitState(st);
+  }
+
+  function resolveFlagsAndAdvance(st, logMsg, actorSeat) {
+    if (st.autoFlag) {
+      for (const f of st.flags) {
+        if (f.owner !== null) continue;
+        const req = f.env.includes("mud") ? 4 : 3;
+        if (f.slots[0].length >= req && f.slots[1].length >= req) {
+          const isFog = f.env.includes("fog");
+          const r0 = evaluateFormation(f.slots[0], isFog);
+          const r1 = evaluateFormation(f.slots[1], isFog);
+          if (r0.rank > r1.rank || (r0.rank === r1.rank && r0.sum > r1.sum)) {
+            f.owner = 0;
+          } else if (r1.rank > r0.rank || (r1.rank === r0.rank && r1.sum > r0.sum)) {
+            f.owner = 1;
+          } else {
+            f.owner = f.firstCompletedBy ?? 0;
+          }
+        }
+      }
+      if (checkVictoryCondition(st)) return;
+    }
+
+    if (st.troopDeck.length > 0 || st.tacticDeck.length > 0) {
+      st.phase = "draw";
+      st.lastLog = `${logMsg} → 山札から1枚引いてください`;
+    } else {
+      st.phase = "play";
+      st.turn = 1 - actorSeat;
+      st.lastLog = `${logMsg} → ターン交代`;
+    }
+  }
+
+  function isMyTurn() {
+    const st = activeState();
+    const mySeat = getMySeat();
+    return st && st.status === "playing" && mySeat !== -1 && st.turn === mySeat;
+  }
+
+  function renderAll() {
+    const lobby = document.getElementById("lobby-screen");
+    const st = activeState();
+
+    const lobbySt = onlineState || createInitialState(true, true);
+
+    if (!isCpuMode && lobbySt.status === "waiting" && !isWriting) {
+      document.getElementById("opt-tactics").checked = lobbySt.useTactics !== false;
+      document.getElementById("opt-auto-flag").checked = lobbySt.autoFlag !== false;
+    }
+
+    [0, 1].forEach(idx => {
+      const s = lobbySt.seats[idx];
+      document.getElementById(`seat-${idx}-name`).textContent = s ? s.name : "空席";
+      document.getElementById(`seat-${idx}-box`).classList.toggle("occupied", !!s);
+      document.getElementById(`btn-sit-${idx}`).textContent = (s?.id === currentUser.id) ? "着席中" : `枠${idx === 0 ? "A" : "B"}に着席する`;
+    });
+
+    if (!st) return;
+
+    if (st.status === "playing" || st.status === "finished") {
+      lobby.style.display = "none";
+    } else {
+      lobby.style.display = "flex";
+    }
+
+    const mySeat = getMySeat();
+    const viewSeat = mySeat === -1 ? 0 : mySeat;
+    const oppSeat = 1 - viewSeat;
+
+    const myWins = st.flags.filter(f => f.owner === viewSeat).length;
+    const oppWins = st.flags.filter(f => f.owner === oppSeat).length;
+    const orderTag = viewSeat === 0 ? "先攻" : "後攻";
+    document.getElementById("score-badge").textContent = `獲得フラッグ: ${myWins} - ${oppWins} (${orderTag})`;
+    document.getElementById("mode-badge").textContent = st.autoFlag ? "フラッグ: 自動" : "フラッグ: 手動宣言";
+    document.getElementById("opp-name").textContent = st.seats[oppSeat]?.name || "待機中";
+    document.getElementById("my-tactics-used").textContent = st.tacticsPlayed[viewSeat];
+    document.getElementById("opp-tactics-used").textContent = st.tacticsPlayed[oppSeat];
+    document.getElementById("status-msg").textContent = st.lastLog;
+
+    const banner = document.getElementById("turn-banner");
+    if (st.status === "finished") {
+      banner.textContent = `決着！ ${st.seats[st.winner]?.name} の勝利`;
+      banner.className = "turn-banner turn-mine";
+    } else if (isMyTurn()) {
+      banner.textContent = st.phase === "draw" ? "あなたのターン（山札からドロー）" : "あなたのターン（カード配置）";
+      banner.className = "turn-banner turn-mine";
+    } else {
+      banner.textContent = `${st.seats[st.turn]?.name || "相手"} の思考中...`;
+      banner.className = "turn-banner turn-opp";
+    }
+
+    const oppBacks = document.getElementById("opp-hand-backs");
+    oppBacks.innerHTML = "";
+    st.hands[oppSeat].forEach(c => {
+      const div = document.createElement("div");
+      div.className = `mini-back ${c.type === "tactic" ? "tactic" : ""}`;
+      oppBacks.appendChild(div);
+    });
+
+    const grid = document.getElementById("flags-grid");
+    grid.innerHTML = "";
+    st.flags.forEach((flag, idx) => {
+      const col = document.createElement("div");
+      const canTarget = isMyTurn() && ((st.phase === "play" && selectedCardIdx !== null) || pendingStep !== null) && flag.owner === null;
+      col.className = `flag-col ${canTarget ? "targetable" : ""}`;
+      col.addEventListener("click", () => onClickFlag(idx));
+
+      const maxSlots = flag.env.includes("mud") ? 4 : 3;
+
+      // 相手陣スロット
+      const oppStack = document.createElement("div");
+      oppStack.className = "slots-stack opp-zone";
+      const oppEmptyCount = Math.max(0, maxSlots - flag.slots[oppSeat].length);
+      for (let e = 0; e < oppEmptyCount; e++) {
+        const empty = document.createElement("div");
+        empty.className = "empty-slot";
+        empty.textContent = "SLOT";
+        oppStack.appendChild(empty);
+      }
+      flag.slots[oppSeat].forEach(c => oppStack.appendChild(renderBoardCard(c)));
+
+      // 中央フラッグストーン
+      const stone = document.createElement("div");
+      stone.className = "flag-stone";
+      if (flag.owner === viewSeat) stone.classList.add("won-mine");
+      if (flag.owner === oppSeat) stone.classList.add("won-opp");
+
+      const isClaimableNow = !st.autoFlag && isMyTurn() && selectedCardIdx === null && !pendingStep && canClaimFlag(st, idx, viewSeat);
+      if (isClaimableNow) {
+        stone.classList.add("claimable");
+      } else if (!st.autoFlag && isMyTurn() && flag.owner === null) {
+        stone.classList.add("manual-clickable");
+      }
+
+      const crown = (flag.owner === viewSeat) ? "👑 " : (flag.owner === oppSeat) ? "⚔ " : "⚑ ";
+      stone.innerHTML = isClaimableNow
+        ? `<div>${crown}FLAG ${idx + 1}</div><div style="font-size:0.62rem; color:#d1fae5; font-family:sans-serif;">獲得可！</div>`
+        : `<div>${crown}FLAG ${idx + 1}</div>`;
+
+      if (flag.env.length > 0) {
+        const tags = document.createElement("div");
+        tags.className = "env-tags";
+        flag.env.forEach(e => {
+          const t = document.createElement("span");
+          t.className = "env-tag";
+          t.textContent = e === "fog" ? "🌫️ 霧" : "🌊 泥沼";
+          tags.appendChild(t);
+        });
+        stone.appendChild(tags);
+      }
+
+      // 自陣スロット
+      const myStack = document.createElement("div");
+      myStack.className = "slots-stack my-zone";
+      flag.slots[viewSeat].forEach(c => myStack.appendChild(renderBoardCard(c)));
+      const myEmptyCount = Math.max(0, maxSlots - flag.slots[viewSeat].length);
+      for (let e = 0; e < myEmptyCount; e++) {
+        const empty = document.createElement("div");
+        empty.className = "empty-slot";
+        empty.textContent = canTarget ? "✦ 配置" : "SLOT";
+        myStack.appendChild(empty);
+      }
+
+      col.appendChild(oppStack);
+      col.appendChild(stone);
+      col.appendChild(myStack);
+      grid.appendChild(col);
+    });
+
+    // 手札のプレミアムカード描画
+    const handEl = document.getElementById("my-hand");
+    handEl.innerHTML = "";
+    st.hands[viewSeat].forEach((c, idx) => {
+      const cardEl = document.createElement("div");
+      const isSelected = selectedCardIdx === idx;
+      cardEl.className = `card hand-card ${c.type === "troop" ? c.color : "tactic"} ${isSelected ? "selected" : ""}`;
+      if (c.desc) cardEl.title = `${c.name}: ${c.desc}`;
+
+      if (c.type === "troop") {
+        cardEl.innerHTML = `
+          <div class="card-corner-top">
+            <span>${c.value}</span>
+            <span>${COLOR_ICONS[c.color]}</span>
+          </div>
+          <div class="card-emblem">
+            <div class="num">${c.value}</div>
+          </div>
+          <div class="card-corner-bot">${COLOR_LABELS[c.color]}部隊</div>
+        `;
+      } else {
+        const def = TACTICS_DEF.find(t => t.id === c.id) || c;
+        cardEl.innerHTML = `
+          <div class="card-corner-top" style="color:#99f6e4;">
+            <span>${def.icon || "✦"}</span>
+            <span style="font-size:0.62rem;">戦術</span>
+          </div>
+          <div class="tactic-title">${c.name}</div>
+          <div class="tactic-short">${def.short || "特殊効果"}</div>
+        `;
+      }
+
+      cardEl.addEventListener("click", () => {
+        if (st.phase === "scout_return") {
+          returnCardForScout(idx);
+        } else {
+          selectHandCard(idx);
+          if (c.type === "tactic" && c.desc) {
+            document.getElementById("status-msg").textContent = `【${c.name}】${c.desc}`;
+          }
+        }
+      });
+
+      cardEl.addEventListener("contextmenu", (e) => {
+        e.preventDefault();
+        if (c.type === "tactic" && c.desc) {
+          document.getElementById("status-msg").textContent = `【${c.name}】${c.desc}`;
+        }
+      });
+
+      handEl.appendChild(cardEl);
+    });
+
+    if (isMyTurn() && st.phase === "play" && selectedCardIdx !== null) {
+      const sel = st.hands[viewSeat][selectedCardIdx];
+      if (sel?.id === "scout") {
+        const scoutBtn = document.createElement("button");
+        scoutBtn.type = "button";
+        scoutBtn.className = "btn btn-gold";
+        scoutBtn.textContent = "🔭【偵察】を今すぐ発動する";
+        scoutBtn.addEventListener("click", triggerScout);
+        handEl.appendChild(scoutBtn);
+      }
+    }
+
+    document.getElementById("troop-count").textContent = st.troopDeck.length;
+    document.getElementById("tactic-count").textContent = st.tacticDeck.length;
+
+    const canDraw = isMyTurn() && (st.phase === "draw" || st.phase === "scout_draw");
+    const btnTroop = document.getElementById("btn-draw-troop");
+    const btnTactic = document.getElementById("btn-draw-tactic");
+    btnTroop.disabled = !canDraw || st.troopDeck.length === 0;
+    btnTactic.disabled = !canDraw || st.tacticDeck.length === 0;
+    btnTroop.classList.toggle("active", !btnTroop.disabled);
+    btnTactic.classList.toggle("active", !btnTactic.disabled);
+  }
+
+  function renderBoardCard(c) {
+    const el = document.createElement("div");
+    if (c.type === "troop") {
+      el.className = `card ${c.color}`;
+      el.innerHTML = `<span class="board-suit">${COLOR_ICONS[c.color]} ${COLOR_LABELS[c.color]}</span><span class="board-num">${c.value}</span>`;
+    } else {
+      const def = TACTICS_DEF.find(t => t.id === c.id) || c;
+      el.className = "card tactic";
+      el.innerHTML = `<span>${def.icon || "✦"} ${c.name}</span>`;
+      if (c.desc) el.title = `${c.name}: ${c.desc}`;
+      el.addEventListener("click", () => {
+        if (c.desc) {
+          document.getElementById("status-msg").textContent = `【${c.name}】${c.desc}`;
+        }
+      });
+    }
+    return el;
+  }
+
+  document.getElementById("btn-sit-0").addEventListener("click", () => sitDown(0));
+  document.getElementById("btn-sit-1").addEventListener("click", () => sitDown(1));
+  document.getElementById("btn-cpu-start").addEventListener("click", startCpuMatch);
+  document.getElementById("btn-reset-room").addEventListener("click", resetGameCompletely);
+  document.getElementById("btn-header-reset").addEventListener("click", resetGameCompletely);
+  document.getElementById("btn-quit-app").addEventListener("click", quitApplication);
+  document.getElementById("btn-draw-troop").addEventListener("click", () => drawCard("troop"));
+  document.getElementById("btn-draw-tactic").addEventListener("click", () => drawCard("tactic"));
+  document.getElementById("opt-tactics").addEventListener("change", syncLobbyOptions);
+  document.getElementById("opt-auto-flag").addEventListener("change", syncLobbyOptions);
+
+  async function pollRoomLoop() {
+    if (!isCpuMode && !isWriting) {
+      try {
+        const data = await apiGetRoom();
+        if (!data) {
+          const init = createInitialState(true, true);
+          const saved = await apiSaveRoom(init);
+          onlineState = normalizeState(saved);
+        } else {
+          onlineState = normalizeState(data);
+        }
+        renderAll();
+      } catch (err) {
+        showError("同期エラー: " + err.message);
+      }
+    }
+    setTimeout(pollRoomLoop, 1500);
+  }
+
+  async function initExternal() {
+    initGuideModal();
+    const statusEl = document.getElementById("discord-status");
+    let isDiscord = false;
+
+    try {
+      const { DiscordSDK } = await import("https://esm.sh/@discord/embedded-app-sdk@1.5.0");
+      discordSdkInstance = new DiscordSDK(DISCORD_CLIENT_ID);
+      await discordSdkInstance.ready();
+      isDiscord = true;
+
+      if (discordSdkInstance.channelId) {
+        roomId = `dc_ch_${discordSdkInstance.channelId}`.replace(/[^a-zA-Z0-9_-]/g, "_");
+      } else if (discordSdkInstance.instanceId) {
+        roomId = `dc_in_${discordSdkInstance.instanceId}`.replace(/[^a-zA-Z0-9_-]/g, "_");
+      }
+
+      const { code } = await discordSdkInstance.commands.authorize({
+        client_id: DISCORD_CLIENT_ID,
+        response_type: "code",
+        state: "",
+        prompt: "none",
+        scope: ["identify"],
+      });
+      const res = await fetch("/api/token", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code }),
+      });
+      const { access_token } = await res.json();
+      const auth = await discordSdkInstance.commands.authenticate({ access_token });
+      if (auth?.user) {
+        currentUser.id = auth.user.id;
+        currentUser.username = auth.user.global_name || auth.user.username;
+      }
+    } catch (e) {
+      // 認証失敗時やブラウザ起動時も channelId ベースの roomId はそのまま維持
+    }
+
+    const chShort = roomId.slice(-6);
+    document.getElementById("my-name").textContent = currentUser.username;
+    statusEl.textContent = isDiscord
+      ? `通話CH:${chShort} 接続済 (${currentUser.username})`
+      : `オンラインロビー接続済 (${currentUser.username})`;
+
+    pollRoomLoop();
+  }
+
+  initExternal();
+})();
+</script>
+</body>
+</html>
